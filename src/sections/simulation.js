@@ -833,12 +833,14 @@ export function initSimulation() {
 
   const story = twin ? initStory(api) : null;
 
-  // Bölüm ilk kez görününce: hikâye modu varsa projeyi baştan anlatır, yoksa günü oynatır
+  // Bölüm ilk kez görününce günü oynat. Görevli tur kendiliğinden açılmaz (görünüm
+  // aniden değişmesin); kullanıcı "Görevli turu başlat" ile kendisi açar.
   const io = new IntersectionObserver((entries) => {
     if (!entries.some(en => en.isIntersecting)) return;
     io.disconnect();
-    if (state.playing || sim.t !== 0 || state.jury) return;
-    if (story) story.start(); else play();
+    if (state.playing || sim.t !== 0 || state.jury || story?.active) return;
+    play();
+    if (twin) showPop('<strong>👋 Bu ev senin</strong>Sağdaki araçlarla <b>🖐 musluk aç</b>, <b>💧 kaçak koy</b>, <b>🔧 onar</b>. Projeyi adım adım görmek için <b>🎬 Görevli turu başlat</b>.', 9000);
   }, { threshold: 0.35 });
   io.observe(twin ? $('sim-twin') : canvasTop);
 }
