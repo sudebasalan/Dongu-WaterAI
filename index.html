@@ -422,64 +422,123 @@
         <div class="section-head-text">
       <span class="section-eyebrow">Etkileşimli Simülasyon</span>
       <h2 class="section-title" id="sim-title">Kendin dene: Algoritmaları yarıştır</h2>
-      <p class="section-subtitle">Sentetik 24 saatlik veri üzerinde üç yöntemi karşılaştırın.</p>
+      <p class="section-subtitle">Bir evin 24 saatini dakika dakika oynatın. Gizli bir kaçak açın, gece uyanık bir sakin ekleyin; üç yöntemin kaçağı ne zaman bulduğunu, kaç yanlış alarm verdiğini ve kaç litre suyun kaybolduğunu canlı izleyin.</p>
         </div>
         <div class="video-slot" data-video="simulation"></div>
       </div>
       <div style="margin-top:1rem;">
-        <span class="sim-label">Simülasyon: Sentetik Veri</span>
+        <span class="sim-label">Simülasyon: Sentetik Veri · 3 kişilik hane</span>
       </div>
 
-      <div class="sim-controls" role="group" aria-label="Simülasyon kontrolleri">
-        <div class="sim-control-group">
-          <label for="leak-toggle">Gizli Kaçak Başlat</label>
-          <label class="toggle-switch">
-            <input type="checkbox" id="leak-toggle" role="switch" aria-checked="false">
-            <span class="toggle-slider"></span>
-          </label>
+      <div class="sim-shell" id="sim-shell">
+        <!-- Oynatma çubuğu -->
+        <div class="sim-toolbar" role="group" aria-label="Oynatma kontrolleri">
+          <button class="sim-play" id="sim-play" aria-label="Oynat">▶</button>
+          <div class="sim-clock">
+            <span class="sim-clock-label">Simülasyon saati</span>
+            <span class="sim-clock-time" id="sim-clock">00:00</span>
+          </div>
+          <input type="range" class="sim-progress" id="sim-progress" min="0" max="1440" step="1" value="0" aria-label="Gün içinde konum">
+          <div class="sim-seg" id="sim-speed" role="group" aria-label="Hız">
+            <button data-speed="12" aria-pressed="false">0,5×</button>
+            <button data-speed="24" aria-pressed="true">1×</button>
+            <button data-speed="72" aria-pressed="false">3×</button>
+          </div>
+          <button class="sim-icon-btn" id="sim-skip" title="Günü sonuna kadar çalıştır">⏭ Sona atla</button>
+          <button class="sim-icon-btn" id="sim-newday" title="Aynı senaryo, farklı bir gün">🔄 Yeni gün</button>
         </div>
-        <div class="sim-control-group" id="leak-size-group" style="opacity:0.4; pointer-events:none;">
-          <label for="leak-size">Kaçak Büyüklüğü: <span id="leak-size-val">küçük</span></label>
-          <input type="range" class="sim-slider" id="leak-size" min="1" max="3" step="1" value="1" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1">
-        </div>
-        <div class="sim-control-group">
-          <label for="night-person">Gece Uyanık Biri Var</label>
-          <label class="toggle-switch">
-            <input type="checkbox" id="night-person" role="switch" aria-checked="false">
-            <span class="toggle-slider"></span>
-          </label>
-        </div>
-        <div class="sim-control-group">
-          <label for="graywater-toggle" style="color:var(--green);">🔄 İlçe Arıtma Döngüsü</label>
-          <label class="toggle-switch">
-            <input type="checkbox" id="graywater-toggle" role="switch" aria-checked="false">
-            <span class="toggle-slider" style="background:rgba(46,158,107,0.2);"></span>
-          </label>
-        </div>
-        <button class="btn btn-outline" id="sim-reset-btn" style="margin-left:auto;" aria-label="Simülasyonu sıfırla">
-          Sıfırla
-        </button>
-      </div>
 
-      <div class="sim-chart-wrap">
-        <canvas id="simChart" aria-label="24 saatlik debi simülasyonu" role="img"></canvas>
+        <!-- Senaryo -->
+        <div class="sim-scenario" id="sim-scenario" role="group" aria-label="Senaryo">
+          <div class="sim-field">
+            <span class="sim-field-label">Gizli kaçak</span>
+            <div class="sim-seg" id="sim-leak" role="group" aria-label="Kaçak büyüklüğü">
+              <button data-leak="0" aria-pressed="true">Yok</button>
+              <button data-leak="1" aria-pressed="false">Küçük · klozet</button>
+              <button data-leak="2" aria-pressed="false">Orta · musluk</button>
+              <button data-leak="3" aria-pressed="false">Büyük · boru</button>
+            </div>
+          </div>
+          <div class="sim-field" id="sim-leakstart-field">
+            <label class="sim-field-label" for="sim-leakstart">Başlangıç: <span id="sim-leakstart-val">09:00</span></label>
+            <input type="range" class="sim-slider" id="sim-leakstart" min="0" max="1380" step="15" value="540">
+          </div>
+          <label class="sim-check"><input type="checkbox" id="night-person"> <span>🌙 Gece uyanık sakin</span></label>
+          <label class="sim-check wilo"><input type="checkbox" id="sim-pressure"> <span>⚙️ Wilo gece basınç yönetimi</span></label>
+          <label class="sim-check green"><input type="checkbox" id="graywater-toggle"> <span>🔄 İlçe arıtma döngüsü</span></label>
+          <div class="sim-actions">
+            <button class="btn btn-outline sim-small" id="sim-leaknow" title="Kaçağı şu anki simülasyon saatinde başlat">💧 Şimdi kaçak aç</button>
+            <button class="btn btn-primary sim-small" id="sim-jury">🎲 Jüri modu</button>
+          </div>
+        </div>
+        <div class="sim-jury-banner" id="sim-jury-banner" hidden>
+          🎲 <strong>Jüri modu:</strong> Senaryo gizli. Bir kaçak olabilir ya da olmayabilir; hangi yöntemin bulacağını izleyin. Gün bitince gerçek açıklanır.
+        </div>
+
+        <div class="sim-twin" id="sim-twin">
+          <canvas id="sim-twin-canvas" aria-label="Evin 3D dijital ikizi: su akışı, kaçak ve sensör durumu" role="img"></canvas>
+          <div class="twin-overlay" id="sim-twin-overlay">
+            <div class="twin-hud"></div>
+            <div class="twin-legend">
+              <span><i style="background:#46d6ff"></i>Kullanım</span>
+              <span><i style="background:#ff4d6a"></i>Gizli kaçak</span>
+              <span><i style="background:#4fe0a0"></i>Arıtmaya giden</span>
+              <span><i class="ring"></i>Basınç dalgası</span>
+            </div>
+            <div class="twin-hint">↔ Sürükleyerek döndürün</div>
+          </div>
+        </div>
+
+        <div class="sim-main">
+          <div class="sim-charts">
+            <div class="sim-readout">
+              <div><span>Debi</span><strong id="ro-flow">0,00</strong><em>L/dk</em></div>
+              <div><span>Basınç</span><strong id="ro-pressure">3,00</strong><em>bar</em></div>
+              <div><span>Taban debi</span><strong id="ro-floor">0,000</strong><em>L/dk</em></div>
+              <div class="ro-now"><span>YZ şu an görüyor</span><strong id="ro-now">Akış yok</strong></div>
+            </div>
+            <div class="sim-chart-wrap top">
+              <div class="sim-chart-title">Sayaçtaki debi ve basınç: YZ her kullanımı imzasından etiketler</div>
+              <div class="sim-canvas-box h-top"><canvas id="simChart" role="img" aria-label="Dakikalık debi ve basınç grafiği"></canvas></div>
+            </div>
+            <div class="sim-chart-wrap bottom">
+              <div class="sim-chart-title">Taban debi (son 30 dakikanın en düşük debisi), logaritmik ölçek
+                <button class="sim-help" id="sim-help-btn" aria-expanded="false">Bu ne?</button></div>
+              <p class="sim-help-text" id="sim-help-text" hidden>Normal bir evde her musluk eninde sonunda kapanır, bu yüzden taban debi sıfıra iner. Gizli kaçak hiç durmadığı için tabanı yukarı iter. <strong>Sabit eşik</strong> yalnızca 0,5 L/dk üstünü görür. <strong>DÖNGÜ</strong> ise bu evin 7 günlük verisinden öğrendiği gürültü seviyesinin üstündeki her kalıcı akışı yakalar.</p>
+              <div class="sim-canvas-box h-bottom"><canvas id="simFloorChart" role="img" aria-label="Taban debi grafiği"></canvas></div>
+            </div>
+          </div>
+
+          <aside class="sim-side">
+            <div class="sim-model-card" id="sim-model-card"></div>
+            <div class="sim-log-card">
+              <div class="sim-log-head"><span>Olay günlüğü</span><span id="sim-acc" class="sim-acc">—</span></div>
+              <ol class="sim-log" id="sim-log"></ol>
+            </div>
+          </aside>
+        </div>
+
+        <div class="sim-toast" id="sim-toast" role="status" hidden></div>
       </div>
 
       <div class="method-cards" id="method-cards" role="list" aria-label="Yöntem karşılaştırması">
         <div class="method-card threshold" role="listitem">
-          <h4>🔔 Sabit Eşik (0,5 L/dk)</h4>
-          <p id="threshold-desc">Yalnızca 0,5 L/dk üzerini görür.</p>
-          <div class="method-status status-ok" id="threshold-status">✓ Alarm yok</div>
+          <h4>🔔 Sabit Eşik</h4>
+          <p>30 dk boyunca debi 0,5 L/dk altına inmezse alarm verir.</p>
+          <div class="method-status status-ok" id="threshold-status">Bekliyor</div>
+          <dl class="method-metrics" id="threshold-metrics"></dl>
         </div>
         <div class="method-card night-rule" role="listitem">
           <h4>🌙 "Gece Sıfır" Kuralı</h4>
-          <p id="night-rule-desc">Gece akış varsa hemen kaçak sayar.</p>
-          <div class="method-status status-ok" id="night-rule-status">✓ Alarm yok</div>
+          <p>02:00–05:00 arasında herhangi bir akış görürse alarm verir.</p>
+          <div class="method-status status-ok" id="night-rule-status">Bekliyor</div>
+          <dl class="method-metrics" id="night-rule-metrics"></dl>
         </div>
         <div class="method-card sunabzi" role="listitem">
           <h4>💧 DÖNGÜ (Öğrenen Model)</h4>
-          <p id="sunabzi-desc">Binanın ve kullanıcının ritmini bilir.</p>
-          <div class="method-status status-ok" id="sunabzi-status">✓ Normal</div>
+          <p>Evin ritmini ve taban gürültüsünü öğrenir, kalıcı akışı yakalar.</p>
+          <div class="method-status status-ok" id="sunabzi-status">Bekliyor</div>
+          <dl class="method-metrics" id="sunabzi-metrics"></dl>
         </div>
       </div>
 
@@ -491,9 +550,7 @@
             * Örnek tarife; gerçek su tarifesi belediyeye göre değişir
           </div>
         </div>
-        <div style="font-size:0.85rem; color:var(--gray-300); max-width:35ch;" id="sim-bill-note">
-          Kaçak başlatın ve tahmini faturanın nasıl değiştiğini görün.
-        </div>
+        <div class="sim-bill-note" id="sim-bill-note">Oynat'a basın ve günün akışını izleyin.</div>
       </div>
     </div>
   </section>

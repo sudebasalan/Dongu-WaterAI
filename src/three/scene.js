@@ -4,6 +4,7 @@
  * Serbest fare (drag / orbit) etkileşimi destekli
  */
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // ── Yardımcı: lerp fonksiyonu ──────────────────────────────────────────────
 function lerp(a, b, t) { return a + (b - a) * t; }
@@ -64,6 +65,13 @@ export class WaterMeterScene {
 
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.FogExp2(0x060f1a, 0.055);
+    // Ortam yansıması: metal sayaç ve krom parçalar gerçekçi parlar
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.45;
+    this.distScale = 1;
+    this.visible = true;
+    new IntersectionObserver((en) => { this.visible = en.some(e => e.isIntersecting); }, { rootMargin: '150px' }).observe(this.canvas);
 
     this.camera = new THREE.PerspectiveCamera(
       42, this.canvas.clientWidth / this.canvas.clientHeight, 0.1, 100
@@ -84,7 +92,10 @@ export class WaterMeterScene {
     this._initInteraction();
     this._startLoop();
 
-    window.addEventListener('resize', this._onResize.bind(this));
+    this._onResizeBound = this._onResize.bind(this);
+    window.addEventListener('resize', this._onResizeBound);
+    new ResizeObserver(this._onResizeBound).observe(this.canvas);
+    this._onResize();
     return true;
   }
 
@@ -749,7 +760,8 @@ export class WaterMeterScene {
   _startLoop() {
     const tick = () => {
       this.animFrameId = requestAnimationFrame(tick);
-      this._update();
+      // Ekranda değilken çizme: sayfanın geri kalanı (simülasyon, dijital ikiz) akıcı kalır
+      if (this.visible) this._update();
     };
     tick();
   }
@@ -768,6 +780,10 @@ export class WaterMeterScene {
     dynamicTargetPos.x += Math.sin(this.userOrbit.y) * 2.2;
     dynamicTargetPos.z += (Math.cos(this.userOrbit.y) - 1) * 2.2;
     dynamicTargetPos.y += this.userOrbit.x * 1.8;
+    // Dar/dikey ekranda nesneler kadraja sığsın diye kamerayı geri çek
+    if (this.distScale !== 1) {
+      dynamicTargetPos.sub(this.targetLookAt).multiplyScalar(this.distScale).add(this.targetLookAt);
+    }
 
     this.camera.position.lerp(dynamicTargetPos, 0.035);
     this._camLookAt.lerp(this.targetLookAt, 0.035);
@@ -977,11 +993,12 @@ export class WaterMeterScene {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
+    this.distScale = Math.max(1, Math.pow(1.25 / this.camera.aspect, 0.75));
   }
 
   destroy() {
     if (this.animFrameId) cancelAnimationFrame(this.animFrameId);
     if (this.renderer) this.renderer.dispose();
-    window.removeEventListener('resize', this._onResize.bind(this));
+    window.removeEventListener('resize', this._onResizeBound);
   }
 }
