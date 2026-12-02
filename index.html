@@ -440,6 +440,7 @@
           </div>
           <input type="range" class="sim-progress" id="sim-progress" min="0" max="1440" step="1" value="0" aria-label="Gün içinde konum">
           <div class="sim-seg" id="sim-speed" role="group" aria-label="Hız">
+            <button data-speed="1" aria-pressed="false" title="Gerçek zamana yakın: 1 sn = 1 dk. Evde kendin müdahale et">🐢 Canlı</button>
             <button data-speed="12" aria-pressed="false">0,5×</button>
             <button data-speed="24" aria-pressed="true">1×</button>
             <button data-speed="72" aria-pressed="false">3×</button>
@@ -485,7 +486,12 @@
               <span><i style="background:#4fe0a0"></i>Arıtmaya giden</span>
               <span><i class="ring"></i>Basınç dalgası</span>
             </div>
-            <div class="twin-hint">↔ Sürükleyerek döndürün</div>
+            <div class="twin-tools" id="twin-tools" role="toolbar" aria-label="Ev araçları">
+              <button data-tool="use" aria-pressed="true" title="Bir armatüre tıkla: su açılır">🖐 Kullan</button>
+              <button data-tool="leak" aria-pressed="false" title="Klozete, mutfak musluğuna ya da boruya tıkla: gizli kaçak başlar">💧 Kaçak koy</button>
+              <button data-tool="repair" aria-pressed="false" title="Kaçağın olduğu yere tıkla: onarılır">🔧 Onar</button>
+            </div>
+            <div class="twin-hint">👆 Evdeki eşyalara tıkla · ↔ sürükleyerek döndür</div>
           </div>
         </div>
 

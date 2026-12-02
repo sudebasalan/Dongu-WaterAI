@@ -54,7 +54,7 @@ export function hashNoise(t, seed) {
 const hm = (h, m = 0) => h * 60 + m;
 
 // ── Bir günün olaylarını üret ──────────────────────────────────────────────
-export function generateDay(seed, { nightPerson = false, people = 3 } = {}) {
+export function generateDay(seed, { nightPerson = false, people = 3, extraEvents = [] } = {}) {
   const r = rng(seed);
   const between = (a, b) => a + r() * (b - a);
   const events = [];
@@ -112,6 +112,12 @@ export function generateDay(seed, { nightPerson = false, people = 3 } = {}) {
     }
   }
 
+  // Kullanıcının elle açtığı musluklar (laboratuvar / görevli hikâye)
+  for (const e of extraEvents) {
+    if (e.start < 0 || e.start >= MIN_PER_DAY) continue;
+    events.push({ ...e, volume: e.rate * e.dur, manual: true });
+  }
+
   events.sort((a, b) => a.start - b.start);
 
   // Dakikalık debi (L/dk) — olay hacimleri dakikalara dağıtılır
@@ -149,5 +155,5 @@ export function measuredPressure(setBar, flow, t, seed) {
 
 export const fmtTime = (min) => {
   const m = Math.max(0, Math.min(MIN_PER_DAY, Math.round(min)));
-  return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, '0')}`;
 };

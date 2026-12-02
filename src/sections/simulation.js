@@ -7,8 +7,9 @@
 import { Chart } from 'chart.js/auto';
 import { TARIFF, WATER_DATA } from '../data/config.js';
 import { Simulator, FIXED_THRESHOLD, NIGHT_RULE } from '../sim/model.js';
-import { MIN_PER_DAY, FIXTURES, PRESSURE, setPressureAt, leakFlowAt, fmtTime } from '../sim/engine.js';
+import { MIN_PER_DAY, FIXTURES, LEAKS, PRESSURE, setPressureAt, leakFlowAt, fmtTime } from '../sim/engine.js';
 import { HouseTwin } from '../three/house.js';
+import { initStory } from './story.js';
 
 const PEOPLE = 3;
 const COLORS = {
@@ -40,6 +41,7 @@ export function initSimulation() {
     nightPerson: false, pressureMgmt: false, graywater: false,
     playing: false, speed: 24, pos: 0,
     jury: false, revealed: false,
+    extraEvents: [], leakEnd: null, tool: 'use',
   };
   let sim = null;
   let renderedT = 0;
@@ -89,6 +91,16 @@ export function initSimulation() {
           ctx.fillStyle = '#ff8a9a'; ctx.font = '700 10px Inter, sans-serif';
           ctx.fillText('💧 Kaçak başladı', lx + 4, a.top + (state.pressureMgmt && lx < X(PRESSURE.nightTo) ? 26 : 12));
         }
+      }
+
+      // Kaçak onarıldı
+      if (sim.leakInfo && showLeak() && sim.opts.leakEnd != null && sim.t > sim.opts.leakEnd && sim.opts.leakEnd > sim.opts.leakStart) {
+        const rx = X(sim.opts.leakEnd);
+        ctx.strokeStyle = 'rgba(79,224,160,0.9)';
+        ctx.setLineDash([3, 3]); ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(rx, a.top); ctx.lineTo(rx, a.bottom); ctx.stroke();
+        ctx.setLineDash([]);
+        if (opts.top) { ctx.fillStyle = '#7ff0bb'; ctx.font = '700 10px Inter, sans-serif'; ctx.fillText('🔧 Onarıldı', rx + 4, a.bottom - 20); }
       }
 
       // Alarmlar
@@ -215,6 +227,7 @@ export function initSimulation() {
     sim = new Simulator({
       seed: state.seed, nightPerson: state.nightPerson,
       leakLevel: state.leakLevel, leakStart: state.leakStart, pressureMgmt: state.pressureMgmt,
+      leakEnd: state.leakEnd, extraEvents: state.extraEvents,
     });
     sim.runTo(keepT);
     state.pos = sim.t;
@@ -365,7 +378,11 @@ export function initSimulation() {
     lines.push(`Bugün şu ana kadar <strong>${nf(consumed, 0)} L</strong> çekildi · kişi başı <strong>${nf(perPerson, 0)} L</strong> <span class="muted">(hedef ${target} L)</span>`);
 
     const juryHidden = state.jury && !state.revealed;
-    if (sim.leakInfo && !juryHidden) {
+    if (sim.leakInfo && !juryHidden && sim.repaired) {
+      billEl.textContent = `~${nf(monthlyBill(baseDaily))} TL`;
+      billEl.className = 'sim-bill-amount';
+      lines.push(`<span class="c-green">🔧 Kaçak ${fmtTime(sim.opts.leakEnd)}'de onarıldı. Toplam kayıp ~${nf(sim.leakLost, 0)} L; fatura normale döndü.${sm.dongu.state === 'detected' ? ` DÖNGÜ ${fmtTime(sim.methods.dongu.first)}'de haber vermişti.` : ''}</span>`);
+    } else if (sim.leakInfo && !juryHidden) {
       let leakDaily = 0;
       for (let i = 0; i < MIN_PER_DAY; i++) leakDaily += leakFlowAt(sim.leakInfo.lpm, setPressureAt(i, state.pressureMgmt));
       const withLeak = monthlyBill(baseDaily + leakDaily);
@@ -422,17 +439,28 @@ export function initSimulation() {
     // Zaman tabanlı ilerleme: yavaş cihazda kare sayısı düşse de gün aynı sürede akar
     const dt = Math.min(1, (ts - (lastFrame || ts)) / 1000);
     lastFrame = ts;
-    state.pos = Math.min(MIN_PER_DAY, state.pos + dt * state.speed);
+    state.pos = Math.min(stopAt ?? MIN_PER_DAY, state.pos + dt * state.speed);
     const before = sim.log.length;
     sim.runTo(Math.floor(state.pos));
     for (let i = before; i < sim.log.length; i++) {
       const e = sim.log[i];
-      if (e.kind === 'alarm' && e.method === 'dongu') toast(e);
+      if (e.kind === 'alarm' && e.method === 'dongu') {
+        toast(e);
+        if (e.correct && !storyMode && !state.jury) nudgeTool('repair');
+      }
+    }
+    // Hikâye modu: istenen saate gelince dur
+    if (stopAt != null && sim.t >= stopAt) {
+      state.playing = false;
+      renderAll(true);
+      finishStop(true);
+      return;
     }
     if (sim.done) {
       state.playing = false;
       if (state.jury) reveal();
       renderAll(true);
+      finishStop(true);
       return;
     }
     renderAll();
@@ -448,6 +476,28 @@ export function initSimulation() {
   }
   function pause() { state.playing = false; renderAll(true); }
 
+  // ── Dışarıdan kontrol (hikâye modu) ──────────────────────────────────────
+  let stopAt = null, stopResolve = null;
+  function finishStop(ok) {
+    const r = stopResolve;
+    stopAt = null; stopResolve = null;
+    if (r) r(ok);
+  }
+  function seek(v) {
+    v = Math.max(0, Math.min(MIN_PER_DAY, Math.round(v)));
+    if (v < sim.t) rebuild(v); else { sim.runTo(v); state.pos = v; renderAll(true); }
+  }
+  /** t dakikasına kadar verilen hızda oynat; varınca çözülen bir Promise döner */
+  function playUntil(t, speed) {
+    finishStop(false);
+    setSpeed(speed);
+    return new Promise((resolve) => {
+      if (sim.t >= t) { resolve(true); return; }
+      stopAt = t; stopResolve = resolve;
+      if (!state.playing) { state.playing = true; lastFrame = 0; requestAnimationFrame(frame); }
+    });
+  }
+
   // ── Jüri modu ────────────────────────────────────────────────────────────
   function startJury() {
     const r = Math.random();
@@ -456,6 +506,7 @@ export function initSimulation() {
     state.leakLevel = r < 0.15 ? 0 : r < 0.55 ? 1 : r < 0.85 ? 2 : 3;
     state.leakStart = 360 + Math.floor(Math.random() * 840);
     state.nightPerson = Math.random() < 0.5;
+    state.extraEvents = []; state.leakEnd = null; hidePop();
     $('sim-shell').classList.add('jury');
     $('sim-jury-banner').hidden = false;
     $('sim-jury-banner').innerHTML = '🎲 <strong>Jüri modu:</strong> Senaryo gizli. Bir kaçak olabilir ya da olmayabilir; hangi yöntemin bulacağını izleyin. Gün bitince gerçek açıklanır.';
@@ -520,7 +571,7 @@ export function initSimulation() {
   });
   $('sim-newday').addEventListener('click', () => {
     if (state.jury) { startJury(); return; }
-    state.seed += 1; rebuild(0); play();
+    state.seed += 1; state.extraEvents = []; state.leakEnd = null; hidePop(); rebuild(0); play();
   });
   $('sim-speed').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (b) setSpeed(+b.dataset.speed);
@@ -532,18 +583,19 @@ export function initSimulation() {
   });
   $('sim-leak').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || state.jury) return;
-    state.leakLevel = +b.dataset.leak; syncControls(); rebuild();
+    state.leakLevel = +b.dataset.leak; state.leakEnd = null; syncControls(); rebuild();
   });
   $('sim-leakstart').addEventListener('input', (e) => {
-    state.leakStart = +e.target.value; syncControls(); rebuild();
+    state.leakStart = +e.target.value; state.leakEnd = null; syncControls(); rebuild();
   });
   $('night-person').addEventListener('change', (e) => { state.nightPerson = e.target.checked; rebuild(); });
-  $('sim-pressure').addEventListener('change', (e) => { state.pressureMgmt = e.target.checked; rebuild(); });
-  $('graywater-toggle').addEventListener('change', (e) => { state.graywater = e.target.checked; renderAll(true); });
+  $('sim-pressure').addEventListener('change', (e) => togglePressure(e.target.checked));
+  $('graywater-toggle').addEventListener('change', (e) => setGraywater(e.target.checked));
   $('sim-leaknow').addEventListener('click', () => {
     if (state.jury) return;
     if (!state.leakLevel) state.leakLevel = 1;
     state.leakStart = Math.min(sim.t, MIN_PER_DAY - 1);
+    state.leakEnd = null;
     syncControls(); rebuild();
     if (!state.playing) play();
   });
@@ -558,26 +610,235 @@ export function initSimulation() {
   rebuild(0);
 
   // 3D dijital ikiz ev: aynı simülatörden canlı beslenir
+  let twin = null;
   const twinWrap = $('sim-twin');
   if (twinWrap) {
     if (HouseTwin.supported()) {
       try {
-        const twin = new HouseTwin($('sim-twin-canvas'), $('sim-twin-overlay'));
+        twin = new HouseTwin($('sim-twin-canvas'), $('sim-twin-overlay'));
         twin.init();
         twin.attach(() => ({ sim, state }));
       } catch (err) {
         console.warn('3D dijital ikiz başlatılamadı:', err);
         twinWrap.hidden = true;
+        twin = null;
       }
     } else {
       twinWrap.hidden = true;
     }
   }
 
-  // Bölüm ilk kez görününce kendiliğinden oynat
+  // ── Elle işlem: kullanıcı evde musluk açar, kaçak koyar, onarır ──────────
+  // Her armatürün tipik kullanımı (eğitim verisindeki imzalarla uyumlu)
+  const PRESETS = {
+    shower:  { rate: 9.0, dur: 6,    closeS: 1.2 },
+    sink:    { rate: 4.0, dur: 0.6,  closeS: 0.6 },
+    toilet:  { rate: 6.5, dur: 0.92, closeS: 4.0 },
+    kitchen: { rate: 5.5, dur: 1.4,  closeS: 0.7 },
+    washer:  { rate: 11.5, dur: 1.6, closeS: 0.1 },
+  };
+  const LEAK_AT = { toilet: 1, kitchen: 2, pipe: 3 };
+  const SPOT_NAME = { 1: 'Klozet rezervuarı', 2: 'Mutfak musluğu', 3: 'Duvar içi boru' };
+  const actionFns = new Set();
+  let storyMode = false;
+
+  function emit(a) { a.t = sim.t; for (const f of actionFns) f(a); }
+  const jit = (v) => v * (0.94 + Math.random() * 0.12);
+
+  // Bilgi kutusu (sensör, şehir işaretleri, uyarılar)
+  let popEl = null, popTimer = null;
+  function showPop(html, ms = 7000) {
+    if (!popEl) return;
+    popEl.innerHTML = `${html}<button type="button" class="pop-close">Kapat</button>`;
+    popEl.hidden = false;
+    popEl.querySelector('.pop-close').onclick = hidePop;
+    clearTimeout(popTimer);
+    if (ms) popTimer = setTimeout(hidePop, ms);
+  }
+  function hidePop() { if (popEl) popEl.hidden = true; clearTimeout(popTimer); }
+
+  function nudgeTool(tool) {
+    const box = $('twin-tools'); if (!box) return;
+    box.querySelectorAll('button').forEach(b => b.classList.toggle('nudge', b.dataset.tool === tool));
+  }
+  function setTool(tool) {
+    state.tool = tool;
+    const box = $('twin-tools'); if (!box) return;
+    box.querySelectorAll('button').forEach(b => {
+      b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
+      if (b.dataset.tool === tool) b.classList.remove('nudge');
+    });
+  }
+
+  // Elle işlemden sonra (serbest modda) gün duruyorsa canlı hızda başlat
+  function autoRun(minSpeed = 0, burst = 0) {
+    if (storyMode) {
+      if (burst && !state.playing) playUntil(Math.min(MIN_PER_DAY, sim.t + burst), 2);
+      return;
+    }
+    if (!state.playing) { setSpeed(Math.max(minSpeed, 1)); play(); }
+    else if (state.speed < minSpeed) setSpeed(minSpeed);
+  }
+  function dayOver() {
+    if (!sim.done) return false;
+    showPop('<strong>🌙 Gün bitti</strong>Yeni bir günde denemeye devam et.<br><button type="button" id="pop-newday">🔄 Yeni gün başlat</button>', 0);
+    $('pop-newday').onclick = () => { hidePop(); $('sim-newday').click(); };
+    return true;
+  }
+
+  function manualUse(type) {
+    if (state.jury || !PRESETS[type] || dayOver()) return false;
+    const p = PRESETS[type];
+    const rate = jit(p.rate), dur = jit(p.dur);
+    state.extraEvents = [...state.extraEvents, { type, start: sim.t + 0.05, rate, dur, closeS: jit(p.closeS) }];
+    rebuild(sim.t);
+    autoRun(0, Math.ceil(dur) + 2);
+    emit({ type: 'use', fixture: type, liters: rate * dur });
+    return true;
+  }
+
+  function placeLeak(level) {
+    if (state.jury || !level || dayOver()) return false;
+    state.leakLevel = level;
+    state.leakStart = Math.min(sim.t, MIN_PER_DAY - 1);
+    state.leakEnd = null;
+    syncControls();
+    rebuild(sim.t);
+    autoRun(24);
+    nudgeTool(null);
+    emit({ type: 'leak', level });
+    return true;
+  }
+
+  function repairLeak() {
+    if (state.jury || !sim.leakActiveAt(sim.t)) return false;
+    state.leakEnd = sim.t;
+    rebuild(sim.t);
+    nudgeTool(null);
+    emit({ type: 'repair', level: state.leakLevel, lost: sim.leakLost });
+    return true;
+  }
+
+  function togglePressure(on = !state.pressureMgmt) {
+    if (state.jury) return;
+    state.pressureMgmt = on;
+    syncControls(); rebuild(sim.t);
+    emit({ type: 'pressure', on });
+  }
+  function setGraywater(on) {
+    state.graywater = !!on; syncControls(); renderAll(true);
+    emit({ type: 'graywater', on: state.graywater });
+  }
+
+  function sensorPop() {
+    const t = Math.max(0, sim.t - 1);
+    const fl = sim.t ? sim.floor[t] : 0;
+    const th = sim.model.floorThreshold;
+    const verdict = sim.methods.dongu.alarms.length
+      ? '🔔 Kaçak alarmı verildi, bildirim telefona gitti.'
+      : fl > th ? '⚠️ Taban debi eşiğin üstünde: 15 dk sürerse alarm verilecek.' : '🟢 Taban debi sıfırda: evde gizli akış yok.';
+    showPop(`<strong>📟 DÖNGÜ sensörü şu an</strong>
+      Debi <b>${nf(sim.t ? sim.flow[t] : 0, 2)} L/dk</b> · basınç <b>${nf(sim.t ? sim.pressure[t] : 3, 2)} bar</b><br>
+      Taban debi (30 dk en düşük) <b>${nf(fl, 3)} L/dk</b> · öğrenilen eşik ${nf(th, 2)}<br>${verdict}`);
+    emit({ type: 'sensor' });
+  }
+
+  const CITY_INFO = {
+    cityLeak: '<strong>🔴 Şebekede kayıp</strong>İlçe ana sayacı ile binalardaki DÖNGÜ sensörlerinin toplamı arasındaki fark, sokak altındaki borudaki kaybı gösterir. Ekip doğrudan bu sokağa gönderilir.',
+    cityHome: '<strong>🟠 DÖNGÜ bu binada kaçak buldu</strong>Bina sensörü taban debinin sıfıra inmediğini gördü; sakinlere bildirim gitti. Şehir genelinde gizli kaçaklar haritada toplanır.',
+    cityPlant: '<strong>🏭 İlçe arıtma tesisi</strong>Evlerden gelen atık su burada arıtılır; Wilo pompaları gelen yüke göre hız ayarlar. Arıtılan su parka ve sokak temizliğine döner.',
+  };
+
+  function onPick(key) {
+    hidePop();
+    if (CITY_INFO[key]) { showPop(CITY_INFO[key]); emit({ type: 'city', key }); return; }
+    if (key === 'sensor') { sensorPop(); return; }
+    if (state.jury) return;
+    if (key === 'pump') { togglePressure(); return; }
+    if (key === 'drain') { setGraywater(!state.graywater); return; }
+    const tool = state.tool;
+    if (tool === 'use') {
+      if (PRESETS[key]) manualUse(key);
+      else if (key === 'pipe') showPop('<strong>🧱 Duvar içi boru</strong>Gözle görülmeyen kaçaklar çoğu zaman buradadır. <b>💧 Kaçak koy</b> aracını seçip boruya tıklayarak bir çatlak oluştur.', 5000);
+      return;
+    }
+    if (tool === 'leak') {
+      if (LEAK_AT[key]) placeLeak(LEAK_AT[key]);
+      else showPop(`<strong>Buraya kaçak konmaz</strong>Gizli kaçak <b>klozete</b>, <b>mutfak musluğuna</b> ya da <b>duvar içi boruya</b> konabilir.`, 4000);
+      return;
+    }
+    if (tool === 'repair') {
+      if (!sim.leakActiveAt(sim.t)) { showPop('<strong>🔧 Onarılacak kaçak yok</strong>Önce <b>💧 Kaçak koy</b> ile bir kaçak oluştur.', 4000); return; }
+      if (LEAK_AT[key] === state.leakLevel) { repairLeak(); return; }
+      const fl = sim.floor[Math.max(0, sim.t - 1)];
+      showPop(`<strong>Kaçak burada değil</strong>Sensör ipucu: taban debi ${nf(fl, 2)} L/dk. ${fl < 0.15 ? 'Bu kadar küçük sızıntı genelde klozet rezervuarındadır.' : fl < 0.5 ? 'Damlayan musluk ya da rezervuar olabilir.' : 'Bu büyüklükte akış boru çatlağına işaret eder.'}`, 5000);
+      emit({ type: 'wrongRepair', key });
+    }
+  }
+
+  function tipFor(key) {
+    if (CITY_INFO[key]) return { cityLeak: '🔴 Şebeke kaybı<small>Tıkla: ayrıntı</small>', cityHome: '🟠 Kaçak bulunan bina<small>Tıkla: ayrıntı</small>', cityPlant: '🏭 Arıtma tesisi<small>Tıkla: ayrıntı</small>' }[key];
+    if (key === 'sensor') return '📟 Sayaç + DÖNGÜ sensörü<small>Tıkla: sensör şu an ne görüyor?</small>';
+    if (state.jury) return null;
+    if (key === 'pump') return `⚙️ Wilo pompası<small>Tıkla: gece basınç yönetimini ${state.pressureMgmt ? 'kapat' : 'aç'}</small>`;
+    if (key === 'drain') return `🔄 Atık su hattı<small>Tıkla: ilçe arıtma döngüsünü ${state.graywater ? 'kapat' : 'aç'}</small>`;
+    const fx = FIXTURES[key];
+    const name = fx ? `${fx.icon} ${fx.label}` : '🧱 Duvar içi boru';
+    if (state.tool === 'use') return PRESETS[key] ? `${name}<small>Tıkla: suyu aç (~${nf(PRESETS[key].rate * PRESETS[key].dur, 0)} L)</small>` : `${name}<small>💧 Kaçak koy aracıyla çatlat</small>`;
+    if (state.tool === 'leak') return LEAK_AT[key] ? `💧 ${SPOT_NAME[LEAK_AT[key]]}<small>Tıkla: gizli kaçak başlat (${LEAKS[LEAK_AT[key]].label.toLowerCase()}, ${nf(LEAKS[LEAK_AT[key]].lpm, 2)} L/dk)</small>` : `${name}<small>Buraya kaçak konmaz</small>`;
+    const here = sim.leakActiveAt(sim.t) && LEAK_AT[key] === state.leakLevel;
+    return here ? `🔧 ${SPOT_NAME[state.leakLevel]}<small>Tıkla: kaçağı onar</small>` : `${name}<small>Kaçak burada mı? Tıkla ve gör</small>`;
+  }
+
+  if (twin) {
+    twin.onPick(onPick);
+    twin.setTipFn(tipFor);
+    popEl = document.createElement('div');
+    popEl.className = 'twin-pop'; popEl.hidden = true;
+    $('sim-twin-overlay').appendChild(popEl);
+    $('twin-tools')?.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (b) setTool(b.dataset.tool);
+    });
+  } else {
+    $('twin-tools')?.setAttribute('hidden', '');
+  }
+
+  // Hikâye modunun kullandığı kontrol arayüzü
+  const api = {
+    get sim() { return sim; },
+    state, twin,
+    seek, playUntil, pause, play,
+    cancelPlay() { finishStop(false); pause(); },
+    setScenario(s) {
+      if (state.jury) { state.jury = false; state.revealed = false; $('sim-shell').classList.remove('jury'); $('sim-jury-banner').hidden = true; }
+      Object.assign(state, { extraEvents: [], leakEnd: null }, s);
+      hidePop();
+      syncControls();
+      rebuild(0);
+    },
+    setGraywater,
+    setStoryMode(on) { storyMode = !!on; $('sim-shell').classList.toggle('story', storyMode); },
+    manualUse, placeLeak, repairLeak, togglePressure, setTool, nudgeTool, showPop, hidePop, setSpeed,
+    pick: onPick,
+    onAction(fn) { actionFns.add(fn); return () => actionFns.delete(fn); },
+    startJury,
+    leakMonthlyCost() {
+      if (!sim.leakInfo) return 0;
+      const baseDaily = sim.day.base.reduce((a, v) => a + v, 0);
+      let leakDaily = 0;
+      for (let i = 0; i < MIN_PER_DAY; i++) leakDaily += leakFlowAt(sim.leakInfo.lpm, setPressureAt(i, state.pressureMgmt));
+      return { tl: monthlyBill(baseDaily + leakDaily) - monthlyBill(baseDaily), m3: leakDaily * 30 / 1000, liters: leakDaily };
+    },
+  };
+
+  const story = twin ? initStory(api) : null;
+
+  // Bölüm ilk kez görününce: hikâye modu varsa projeyi baştan anlatır, yoksa günü oynatır
   const io = new IntersectionObserver((entries) => {
-    if (entries.some(en => en.isIntersecting) && !state.playing && sim.t === 0) play();
-    if (entries.some(en => en.isIntersecting)) io.disconnect();
+    if (!entries.some(en => en.isIntersecting)) return;
+    io.disconnect();
+    if (state.playing || sim.t !== 0 || state.jury) return;
+    if (story) story.start(); else play();
   }, { threshold: 0.35 });
-  io.observe(canvasTop);
+  io.observe(twin ? $('sim-twin') : canvasTop);
 }

@@ -165,7 +165,7 @@ export class Simulator {
   constructor(opts) {
     this.opts = { ...opts };
     this.model = trainModel(opts.seed, opts.nightPerson);
-    this.day = generateDay(opts.seed, { nightPerson: opts.nightPerson });
+    this.day = generateDay(opts.seed, { nightPerson: opts.nightPerson, extraEvents: opts.extraEvents || [] });
 
     this.t = 0;
     this.flow = new Float32Array(MIN_PER_DAY);
@@ -193,7 +193,11 @@ export class Simulator {
 
   get leakInfo() { return LEAKS[this.opts.leakLevel] || null; }
   get done() { return this.t >= MIN_PER_DAY; }
-  leakActiveAt(t) { return !!this.leakInfo && t >= this.opts.leakStart; }
+  leakActiveAt(t) {
+    const { leakStart, leakEnd } = this.opts;
+    return !!this.leakInfo && t >= leakStart && (leakEnd == null || t < leakEnd);
+  }
+  get repaired() { return this.opts.leakEnd != null && this.t >= this.opts.leakEnd; }
 
   runTo(target) { while (this.t < Math.min(target, MIN_PER_DAY)) this.step(); }
 
@@ -317,6 +321,10 @@ export class Simulator {
         r.state = 'detected';
         r.delay = m.first - start;
         r.lost = this.lostBetween(start, m.first + 1);
+      } else if (this.repaired) {
+        // Kaçak, bu yöntem fark etmeden onarıldı
+        r.state = 'missed';
+        r.lost = this.leakLost;
       } else if (this.done) {
         r.state = 'missed';
         r.lost = this.leakLost;
