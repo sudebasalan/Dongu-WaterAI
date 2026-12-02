@@ -421,13 +421,17 @@
 <div class="section-head">
         <div class="section-head-text">
       <span class="section-eyebrow">Etkileşimli Simülasyon</span>
-      <h2 class="section-title" id="sim-title">Kendin dene: Algoritmaları yarıştır</h2>
-      <p class="section-subtitle">Bir evin 24 saatini dakika dakika oynatın. Gizli bir kaçak açın, gece uyanık bir sakin ekleyin; üç yöntemin kaçağı ne zaman bulduğunu, kaç yanlış alarm verdiğini ve kaç litre suyun kaybolduğunu canlı izleyin.</p>
+      <h2 class="section-title" id="sim-title">Kendin dene: Gizli kaçağı DÖNGÜ bulsun</h2>
+      <p class="section-subtitle">Bu sanal ev senin. Bir musluğu aç, sonra kimsenin fark etmeyeceği bir kaçak koy ve DÖNGÜ'nün onu nasıl bulduğunu izle. Uzman görünümünde üç tespit yönteminin yarışını ve tüm grafikleri görebilirsin.</p>
         </div>
         <div class="video-slot" data-video="simulation"></div>
       </div>
-      <div style="margin-top:1rem;">
+      <div class="sim-topline">
         <span class="sim-label">Simülasyon: Sentetik Veri · 3 kişilik hane</span>
+        <div class="sim-seg sim-view" id="sim-view" role="group" aria-label="Görünüm">
+          <button data-view="simple" aria-pressed="true" title="Sadece temel bilgiler">👁 Basit</button>
+          <button data-view="expert" aria-pressed="false" title="Tüm grafikler, model ve yöntem karşılaştırması">🔬 Uzman</button>
+        </div>
       </div>
 
       <div class="sim-shell" id="sim-shell">
@@ -476,6 +480,8 @@
           🎲 <strong>Jüri modu:</strong> Senaryo gizli. Bir kaçak olabilir ya da olmayabilir; hangi yöntemin bulacağını izleyin. Gün bitince gerçek açıklanır.
         </div>
 
+        <div class="qs-card" id="sim-qs" hidden></div>
+
         <div class="sim-twin" id="sim-twin">
           <canvas id="sim-twin-canvas" aria-label="Evin 3D dijital ikizi: su akışı, kaçak ve sensör durumu" role="img"></canvas>
           <div class="twin-overlay" id="sim-twin-overlay">
@@ -495,19 +501,33 @@
           </div>
         </div>
 
+        <div class="sim-status" id="sim-status" role="status" aria-live="polite">
+          <span class="ss-icon" id="ss-icon">▶</span>
+          <div class="ss-body"><strong id="ss-title">Gün başlamadı</strong><span id="ss-text">Oynat'a bas ya da evde bir eşyaya tıkla.</span></div>
+        </div>
+
         <div class="sim-main">
           <div class="sim-charts">
             <div class="sim-readout">
-              <div><span>Debi</span><strong id="ro-flow">0,00</strong><em>L/dk</em></div>
-              <div><span>Basınç</span><strong id="ro-pressure">3,00</strong><em>bar</em></div>
-              <div><span>Taban debi</span><strong id="ro-floor">0,000</strong><em>L/dk</em></div>
-              <div class="ro-now"><span>YZ şu an görüyor</span><strong id="ro-now">Akış yok</strong></div>
+              <div title="Debi: sayaçtan dakikada geçen su"><span>Şu an akan su</span><strong id="ro-flow">0,00</strong><em>litre / dakika</em></div>
+              <div class="expert-only" title="Borudaki su basıncı"><span>Su basıncı</span><strong id="ro-pressure">3,00</strong><em>bar</em></div>
+              <div title="Taban debi: son 30 dakikadaki en düşük akış"><span>Kimse kullanmazken</span><strong id="ro-floor">0,000</strong><em>litre / dakika</em></div>
+              <div class="ro-now"><span>Yapay zekâ ne görüyor?</span><strong id="ro-now">Akış yok</strong></div>
+            </div>
+            <div class="leak-gauge" id="leak-gauge">
+              <div class="lg-head"><strong>🔎 Gizli kaçak dedektörü</strong><span>Evde kimse su kullanmazken bile akan su (son 30 dakikanın en düşük değeri)</span></div>
+              <div class="lg-bar">
+                <i class="lg-th dongu" style="left:23.1%"></i><i class="lg-th fixed" style="left:76.9%"></i>
+                <b class="lg-mark" id="lg-mark" style="left:0%"></b>
+              </div>
+              <div class="lg-scale"><span style="left:0%">0<em> · normal</em></span><span style="left:23.1%">0,02 · DÖNGÜ eşiği</span><span style="left:76.9%">0,5 · sabit eşik</span></div>
+              <p class="lg-text" id="lg-text">Musluklar kapanınca bu değer 0'a iner. 0'a inmiyorsa bir yerden su kaçıyor demektir.</p>
             </div>
             <div class="sim-chart-wrap top">
-              <div class="sim-chart-title">Sayaçtaki debi ve basınç: YZ her kullanımı imzasından etiketler</div>
+              <div class="sim-chart-title">Evin gün boyu su kullanımı: her tepe bir kullanım, üstündeki ikon yapay zekânın tahmini</div>
               <div class="sim-canvas-box h-top"><canvas id="simChart" role="img" aria-label="Dakikalık debi ve basınç grafiği"></canvas></div>
             </div>
-            <div class="sim-chart-wrap bottom">
+            <div class="sim-chart-wrap bottom expert-only">
               <div class="sim-chart-title">Taban debi (son 30 dakikanın en düşük debisi), logaritmik ölçek
                 <button class="sim-help" id="sim-help-btn" aria-expanded="false">Bu ne?</button></div>
               <p class="sim-help-text" id="sim-help-text" hidden>Normal bir evde her musluk eninde sonunda kapanır, bu yüzden taban debi sıfıra iner. Gizli kaçak hiç durmadığı için tabanı yukarı iter. <strong>Sabit eşik</strong> yalnızca 0,5 L/dk üstünü görür. <strong>DÖNGÜ</strong> ise bu evin 7 günlük verisinden öğrendiği gürültü seviyesinin üstündeki her kalıcı akışı yakalar.</p>
@@ -516,9 +536,9 @@
           </div>
 
           <aside class="sim-side">
-            <div class="sim-model-card" id="sim-model-card"></div>
+            <div class="sim-model-card expert-only" id="sim-model-card"></div>
             <div class="sim-log-card">
-              <div class="sim-log-head"><span>Olay günlüğü</span><span id="sim-acc" class="sim-acc">—</span></div>
+              <div class="sim-log-head"><span>Ne oldu? (olay günlüğü)</span><span id="sim-acc" class="sim-acc">—</span></div>
               <ol class="sim-log" id="sim-log"></ol>
             </div>
           </aside>
@@ -527,22 +547,23 @@
         <div class="sim-toast" id="sim-toast" role="status" hidden></div>
       </div>
 
+      <h3 class="method-head">Aynı evde üç yöntem yarışıyor: kaçağı kim, ne zaman buldu?</h3>
       <div class="method-cards" id="method-cards" role="list" aria-label="Yöntem karşılaştırması">
         <div class="method-card threshold" role="listitem">
           <h4>🔔 Sabit Eşik</h4>
-          <p>30 dk boyunca debi 0,5 L/dk altına inmezse alarm verir.</p>
+          <p>Akış 30 dakika boyunca 0,5 L/dk'nın altına hiç inmezse alarm verir. Küçük kaçakları göremez.</p>
           <div class="method-status status-ok" id="threshold-status">Bekliyor</div>
           <dl class="method-metrics" id="threshold-metrics"></dl>
         </div>
         <div class="method-card night-rule" role="listitem">
           <h4>🌙 "Gece Sıfır" Kuralı</h4>
-          <p>02:00–05:00 arasında herhangi bir akış görürse alarm verir.</p>
+          <p>Gece 02:00–05:00 arasında herhangi bir akış görürse alarm verir. Gece tuvalete kalkan biri bile alarm sebebi olur.</p>
           <div class="method-status status-ok" id="night-rule-status">Bekliyor</div>
           <dl class="method-metrics" id="night-rule-metrics"></dl>
         </div>
         <div class="method-card sunabzi" role="listitem">
           <h4>💧 DÖNGÜ (Öğrenen Model)</h4>
-          <p>Evin ritmini ve taban gürültüsünü öğrenir, kalıcı akışı yakalar.</p>
+          <p>Bu evin alışkanlıklarını 7 günde öğrenir; musluklar kapalıyken bile süren çok küçük akışı yakalar.</p>
           <div class="method-status status-ok" id="sunabzi-status">Bekliyor</div>
           <dl class="method-metrics" id="sunabzi-metrics"></dl>
         </div>

@@ -6,7 +6,7 @@
  */
 import { Chart } from 'chart.js/auto';
 import { TARIFF, WATER_DATA } from '../data/config.js';
-import { Simulator, FIXED_THRESHOLD, NIGHT_RULE } from '../sim/model.js';
+import { Simulator, FIXED_THRESHOLD, NIGHT_RULE, DONGU_CONFIRM } from '../sim/model.js';
 import { MIN_PER_DAY, FIXTURES, LEAKS, PRESSURE, setPressureAt, leakFlowAt, fmtTime } from '../sim/engine.js';
 import { HouseTwin } from '../three/house.js';
 import { initStory } from './story.js';
@@ -171,21 +171,21 @@ export function initSimulation() {
     type: 'line',
     data: {
       datasets: [
-        { label: 'Debi (L/dk)', data: flowPts, borderColor: COLORS.flow, backgroundColor: 'rgba(15,163,177,0.18)', borderWidth: 1.4, fill: 'origin', yAxisID: 'y' },
-        { label: 'Kaçak katkısı (L/dk)', data: leakPts, borderColor: COLORS.leak, backgroundColor: 'rgba(209,73,91,0.35)', borderWidth: 1.6, fill: 'origin', yAxisID: 'y' },
+        { label: 'Akan su (L/dk)', data: flowPts, borderColor: COLORS.flow, backgroundColor: 'rgba(15,163,177,0.18)', borderWidth: 1.4, fill: 'origin', yAxisID: 'y' },
+        { label: 'Kaçaktan gelen (L/dk)', data: leakPts, borderColor: COLORS.leak, backgroundColor: 'rgba(209,73,91,0.35)', borderWidth: 1.6, fill: 'origin', yAxisID: 'y' },
         { label: 'Basınç (bar)', data: presPts, borderColor: 'rgba(168,192,207,0.6)', borderWidth: 1, borderDash: [3, 3], fill: false, yAxisID: 'y2' },
       ],
     },
     options: {
       ...baseOpts,
       plugins: {
-        legend: { labels: { color: COLORS.tick, boxWidth: 12, font: { size: 11 } } },
+        legend: { labels: { color: COLORS.tick, boxWidth: 12, font: { size: 11 }, filter: (it) => it.datasetIndex !== 2 || state.view === 'expert' } },
         tooltip: { ...tooltip, filter: (c) => c.raw.y != null, callbacks: { ...tooltip.callbacks, label: (c) => `${c.dataset.label}: ${nf(c.raw.y, 2)}` } },
         simOverlay: { top: true },
       },
       scales: {
         x: xScale,
-        y: { min: 0, suggestedMax: 14, grid: { color: COLORS.grid }, ticks: { color: COLORS.tick, font: { size: 10.5 } }, title: { display: true, text: 'Debi (L/dk)', color: '#6B8A9A' } },
+        y: { min: 0, suggestedMax: 14, grid: { color: COLORS.grid }, ticks: { color: COLORS.tick, font: { size: 10.5 } }, title: { display: true, text: 'Litre / dakika', color: '#6B8A9A' } },
         y2: { position: 'right', min: 0, max: 4, grid: { display: false }, ticks: { color: '#6B8A9A', font: { size: 10 }, stepSize: 1 }, title: { display: true, text: 'Basınç (bar)', color: '#6B8A9A' } },
       },
     },
@@ -282,7 +282,78 @@ export function initSimulation() {
     const play = $('sim-play');
     play.textContent = state.playing ? '❚❚' : (sim.done ? '↻' : '▶');
     play.setAttribute('aria-label', state.playing ? 'Duraklat' : 'Oynat');
+    renderStatus(f, fl);
   }
+
+  // ── "Şu an ne oluyor?" — grafikleri sade Türkçe tek cümleye çevirir ──────
+  const USE_VERB = {
+    shower: 'Evde biri duş alıyor', toilet: 'Evde biri sifonu çekti', sink: 'Evde biri lavaboyu kullanıyor',
+    kitchen: 'Mutfakta su kullanılıyor', washer: 'Çamaşır makinesi su alıyor',
+  };
+  let statusLast = '';
+  function renderStatus(f, fl) {
+    const T = sim.t, th = sim.model.floorThreshold;
+    const hideLeak = state.jury && !state.revealed;
+    const dg = sim.methods.dongu.alarms[0];
+    const active = sim.day.events.filter(e => e.start <= T && e.start + e.dur > T - 1);
+    const seg = [...sim.segments].reverse().find(s => !s.continuous && s.pred);
+    let cls = 'ok', icon = '✅', title = 'Her şey normal', text = 'Evde şu an su kullanılmıyor ve sayaç sıfırda: kaçak yok.';
+    if (!T) {
+      cls = ''; icon = '▶'; title = 'Gün başlamadı'; text = "Oynat'a bas ya da 3D evdeki bir eşyaya tıkla.";
+    } else if (dg && hideLeak) {
+      cls = 'alarm'; icon = '🔔'; title = `DÖNGÜ ${fmtTime(dg.t)}'de alarm verdi`;
+      text = 'Jüri modu: Gerçekten bir kaçak var mı? Gün bitince açıklanacak.';
+    } else if (dg && dg.correct && !sim.repaired) {
+      cls = 'alarm'; icon = '🔔'; title = `DÖNGÜ gizli bir kaçak buldu (${fmtTime(dg.t)})`;
+      text = `Musluklar kapalıyken bile su akıyor: dakikada ${nf(fl, 2)} L, yani günde yaklaşık ${nf(fl * MIN_PER_DAY)} litre. Telefona bildirim gitti. 👉 Sağdaki <b>🔧 Onar</b> ile kaçağın yerine tıkla.`;
+    } else if (sim.repaired && !hideLeak && T - sim.opts.leakEnd < 20 && !active.some(x => x.manual)) {
+      cls = 'fixed'; icon = '🔧'; title = 'Kaçak onarıldı';
+      text = `Sayaç yeniden sıfıra iniyor. Toplam kayıp yalnızca ~${nf(sim.leakLost)} litre.${dg ? ` DÖNGÜ ${dg.t - sim.opts.leakStart} dakikada haber vermişti.` : ''}`;
+    } else if (active.length) {
+      const e = active.find(x => x.manual) || active[active.length - 1];
+      const fx = FIXTURES[e.type];
+      cls = 'use'; icon = fx.icon;
+      title = e.manual ? `${fx.label} açık (sen açtın)` : USE_VERB[e.type];
+      text = `Sayaç şu an dakikada <b>${nf(f, 1)} litre</b> gösteriyor. Su kapanınca yapay zekâ bunun ne olduğunu akışın ve basıncın bıraktığı izden tahmin edecek.`;
+    } else if (seg && T - seg.end <= 8) {
+      const fx = FIXTURES[seg.pred];
+      cls = 'use'; icon = '🧠'; title = `Yapay zekâ tanıdı: ${fx.label} (%${Math.round(seg.confidence * 100)} emin)`;
+      text = !seg.truth ? `${nf(seg.volume)} litre su kullanıldı.`
+        : seg.correct ? `Doğru tahmin: gerçekten ${fx.label.toLowerCase()} kullanılmıştı. Bu kullanımda ${nf(seg.volume)} litre su gitti. Evde ayrı ayrı sayaç yok; hepsi tek sensörden.`
+          : `Bu sefer yanıldı: aslında ${FIXTURES[seg.truth].label.toLowerCase()} kullanılmıştı. İki kullanım üst üste binince iz karışabiliyor.`;
+    } else if (sim.repaired && !hideLeak && T - sim.opts.leakEnd < 120) {
+      cls = 'fixed'; icon = '🔧'; title = 'Kaçak onarıldı';
+      text = `Sayaç yeniden sıfıra iniyor. Toplam kayıp yalnızca ~${nf(sim.leakLost)} litre.${dg ? ` DÖNGÜ ${dg.t - sim.opts.leakStart} dakikada haber vermişti.` : ''}`;
+    } else if (fl > th) {
+      cls = 'watch'; icon = '⚠️'; title = 'Kimse su kullanmıyor ama sayaç dönüyor';
+      const left = fl > 0.3 ? 1 : Math.max(1, DONGU_CONFIRM - (sim._donguCount || 0));
+      text = `Son 30 dakikada akış bir kez bile sıfıra inmedi (${nf(fl, 2)} L/dk). DÖNGÜ bunun gerçekten kaçak olduğunu doğruluyor: alarm için ~${left} dk.`;
+    } else if (f > 0.03) {
+      cls = 'watch'; icon = '🔎'; title = 'Sayaç çok yavaş dönüyor';
+      text = `Dakikada ${nf(f, 2)} litre: bir musluk açık kalmış ya da gizli bir kaçak olabilir. DÖNGÜ, 30 dakika boyunca hiç sıfıra inmezse şüphelenecek.`;
+    }
+    const key = cls + icon + title + text;
+    if (key !== statusLast) {
+      statusLast = key;
+      $('sim-status').className = `sim-status ${cls}`;
+      $('ss-icon').textContent = icon;
+      $('ss-title').textContent = title;
+      $('ss-text').innerHTML = text;
+    }
+
+    // Gizli kaçak dedektörü (log ölçekli çubuk)
+    const pos = Math.max(0, Math.min(1, Math.log(Math.max(0.005, fl) / 0.005) / Math.log(400)));
+    $('lg-mark').style.left = `${(T ? pos : 0) * 100}%`;
+    const lg = !T || fl <= th
+      ? `<b>${nf(fl, 3)} L/dk</b> → ✅ Normal. Musluklar kapanınca akış sıfıra iniyor.`
+      : fl < FIXED_THRESHOLD
+        ? `<b>${nf(fl, 2)} L/dk</b> → ⚠️ DÖNGÜ eşiğinin üstünde: musluklar kapalıyken bile su kaçıyor. <b>Sabit eşik bunu göremez</b>, çünkü 0,5'in altında.`
+        : `<b>${nf(fl, 2)} L/dk</b> → 🔴 Büyük kaçak: bu kadarını sabit eşik de görür.`;
+    const lgEl = $('lg-text');
+    if (lgEl._l !== lg) { lgEl.innerHTML = lg; lgEl._l = lg; }
+    qsTick();
+  }
+
 
   function renderLog() {
     const list = $('sim-log');
@@ -446,7 +517,7 @@ export function initSimulation() {
       const e = sim.log[i];
       if (e.kind === 'alarm' && e.method === 'dongu') {
         toast(e);
-        if (e.correct && !storyMode && !state.jury) nudgeTool('repair');
+        if (e.correct && !storyMode && !state.jury) { nudgeTool('repair'); setSpeed(1); }
       }
     }
     // Hikâye modu: istenen saate gelince dur
@@ -507,6 +578,7 @@ export function initSimulation() {
     state.leakStart = 360 + Math.floor(Math.random() * 840);
     state.nightPerson = Math.random() < 0.5;
     state.extraEvents = []; state.leakEnd = null; hidePop();
+    twin?.setBeacons([]); nudgeTool(null);
     $('sim-shell').classList.add('jury');
     $('sim-jury-banner').hidden = false;
     $('sim-jury-banner').innerHTML = '🎲 <strong>Jüri modu:</strong> Senaryo gizli. Bir kaçak olabilir ya da olmayabilir; hangi yöntemin bulacağını izleyin. Gün bitince gerçek açıklanır.';
@@ -545,6 +617,7 @@ export function initSimulation() {
     $('sim-jury-banner').hidden = true;
     syncControls();
     rebuild(sim.t);
+    qsApply(true);
   }
 
   // ── Kontroller ───────────────────────────────────────────────────────────
@@ -692,6 +765,8 @@ export function initSimulation() {
     const rate = jit(p.rate), dur = jit(p.dur);
     state.extraEvents = [...state.extraEvents, { type, start: sim.t + 0.05, rate, dur, closeS: jit(p.closeS) }];
     rebuild(sim.t);
+    // Serbest modda yavaşla: kullanıcı açtığı suyu gözüyle görsün
+    if (!storyMode && state.playing && state.speed > 1) setSpeed(1);
     autoRun(0, Math.ceil(dur) + 2);
     emit({ type: 'use', fixture: type, liters: rate * dur });
     return true;
@@ -803,6 +878,90 @@ export function initSimulation() {
     $('twin-tools')?.setAttribute('hidden', '');
   }
 
+  // ── Hızlı başlangıç: ilk kez gelen biri 3 adımda sistemin özünü görsün ──
+  const LEAK_KEY = { 1: 'toilet', 2: 'kitchen', 3: 'pipe' };
+  const alarmNow = () => sim.methods.dongu.first != null && sim.leakActiveAt(sim.t);
+  const QS = [
+    { title: 'Bir musluğu aç', hint: () => '3D evde duşa ya da mutfak musluğuna tıkla.',
+      tool: () => 'use', beacons: () => ['shower', 'kitchen'], done: (a) => a.type === 'use' },
+    { title: 'Gizli bir kaçak koy', hint: () => '<b>💧 Kaçak koy</b> seçildi: klozete tıkla. Dakikada 0,08 L, kimse fark etmez.',
+      tool: () => 'leak', beacons: () => ['toilet'], done: (a) => a.type === 'leak' },
+    { title: 'DÖNGÜ bulsun, sen onar',
+      hint: () => !sim.leakInfo ? 'Önce bir kaçak koy.' : alarmNow() ? '🔔 Alarm geldi! <b>🔧 Onar</b> ile kaçağın yerine tıkla.' : 'DÖNGÜ kaçağı arıyor… birkaç saniye bekle.',
+      tool: () => (alarmNow() ? 'repair' : null), beacons: () => (alarmNow() ? [LEAK_KEY[state.leakLevel] || 'toilet'] : []),
+      done: (a) => a.type === 'repair' },
+  ];
+  const qsDone = new Set();
+  var qsOn = false; let qsSig = '';
+  const qsCur = () => QS.findIndex((_, i) => !qsDone.has(i));
+  const qsActive = () => qsOn && !storyMode && !state.jury;
+
+  function qsRender() {
+    const box = $('sim-qs'); if (!box) return;
+    box.hidden = !qsOn;
+    if (!qsOn) return;
+    const cur = qsCur();
+    let html;
+    if (cur < 0) {
+      html = `<div class="qs-head"><strong>🎉 Tamamdır</strong><button class="qs-x" data-qs="close">Gizle ✕</button></div>
+        <p class="qs-done"><strong>DÖNGÜ'nün özünü gördün:</strong> musluklar kapalıyken bile su akıyorsa bir yerde kaçak vardır. DÖNGÜ bunu sen fark etmeden bulur. Şimdi istediğini dene ya da projenin tamamını adım adım gör.</p>
+        <div class="qs-actions"><button class="pri" data-qs="tour">🎬 Görevli tur (tüm proje)</button><button data-qs="expert">🔬 Uzman görünümü</button><button data-qs="close">Serbest dene</button></div>`;
+    } else {
+      html = `<div class="qs-head"><strong>Hızlı başla · 3 adım</strong><button class="qs-x" data-qs="close">Gizle ✕</button></div>
+        <ol class="qs-steps">${QS.map((s, i) => `<li class="${qsDone.has(i) ? 'done' : i === cur ? 'on' : ''}"><b>${qsDone.has(i) ? '✓' : i + 1}</b><span>${s.title}<small>${i === cur ? s.hint() : qsDone.has(i) ? 'Yapıldı' : ''}</small></span></li>`).join('')}</ol>`;
+    }
+    if (box._h !== html) { box.innerHTML = html; box._h = html; }
+  }
+
+  // Geçerli adımın aracını ve 3D işaretlerini uygula (yalnızca değişince)
+  function qsApply(force = false) {
+    if (!twin) return;
+    const cur = qsCur();
+    const s = qsActive() && cur >= 0 ? QS[cur] : null;
+    const tool = s ? s.tool() : null;
+    const beacons = s ? s.beacons() : [];
+    const sig = `${cur}|${tool}|${beacons.join(',')}|${qsActive()}`;
+    if (!force && sig === qsSig) return;
+    qsSig = sig;
+    if (!qsActive()) return;
+    if (tool) { setTool(tool); nudgeTool(tool); } else nudgeTool(null);
+    twin.setBeacons(beacons);
+  }
+  function qsTick() { if (qsOn) { qsApply(); qsRender(); } }
+
+  function qsStart() { if (!twin) return; qsOn = true; qsApply(true); qsRender(); }
+  function qsStop() { qsOn = false; twin?.setBeacons([]); nudgeTool(null); qsRender(); }
+
+  actionFns.add((a) => {
+    if (!qsActive()) return;
+    QS.forEach((s, i) => { if (s.done(a)) qsDone.add(i); });
+    // Kaçak koymadan onar adımı tamamlanmasın; sırayla ilerlesin
+    if (qsDone.has(2) && !qsDone.has(1)) qsDone.delete(2);
+    qsApply(true); qsRender();
+    if (qsCur() < 0) { twin?.setBeacons([]); nudgeTool(null); setTool('use'); }
+  });
+  $('sim-qs')?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-qs]'); if (!b) return;
+    if (b.dataset.qs === 'close') qsStop();
+    else if (b.dataset.qs === 'expert') { setView('expert'); qsStop(); $('sim-twin').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    else if (b.dataset.qs === 'tour') { qsStop(); story?.start(); }
+  });
+
+  // ── Basit / Uzman görünüm ───────────────────────────────────────────────
+  function setView(v) {
+    state.view = v;
+    const expert = v === 'expert';
+    $('simulation')?.classList.toggle('sim-expert', expert);
+    setPressed('sim-view', 'view', v);
+    chartTop.data.datasets[2].hidden = !expert;
+    chartTop.options.scales.y2.display = expert;
+    chartTop.update('none');
+  }
+  $('sim-view')?.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (b) setView(b.dataset.view);
+  });
+  setView('simple');
+
   // Hikâye modunun kullandığı kontrol arayüzü
   const api = {
     get sim() { return sim; },
@@ -817,7 +976,7 @@ export function initSimulation() {
       rebuild(0);
     },
     setGraywater,
-    setStoryMode(on) { storyMode = !!on; $('sim-shell').classList.toggle('story', storyMode); },
+    setStoryMode(on) { storyMode = !!on; $('sim-shell').classList.toggle('story', storyMode); if (!storyMode) qsApply(true); },
     manualUse, placeLeak, repairLeak, togglePressure, setTool, nudgeTool, showPop, hidePop, setSpeed,
     pick: onPick,
     onAction(fn) { actionFns.add(fn); return () => actionFns.delete(fn); },
@@ -839,8 +998,11 @@ export function initSimulation() {
     if (!entries.some(en => en.isIntersecting)) return;
     io.disconnect();
     if (state.playing || sim.t !== 0 || state.jury || story?.active) return;
+    // 10:00'dan, canlı hızda: sabah koşturması bitmiş, ev sakin ve aydınlık
+    seek(10 * 60);
+    setSpeed(1);
     play();
-    if (twin) showPop('<strong>👋 Bu ev senin</strong>Sağdaki araçlarla <b>🖐 musluk aç</b>, <b>💧 kaçak koy</b>, <b>🔧 onar</b>. Projeyi adım adım görmek için <b>🎬 Görevli turu başlat</b>.', 9000);
+    qsStart();
   }, { threshold: 0.35 });
   io.observe(twin ? $('sim-twin') : canvasTop);
 }

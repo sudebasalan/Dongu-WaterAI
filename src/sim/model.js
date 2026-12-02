@@ -17,7 +17,7 @@ export const WINDOW = 30;               // taban debi penceresi (dk)
 export const FIXED_THRESHOLD = 0.5;     // sabit eşik (L/dk)
 export const NIGHT_RULE = { from: 120, to: 300, flow: 0.03 }; // 02:00–05:00
 const SEG_ON = 0.35;                    // olay başlangıcı için tabanın üstünde gereken debi
-const DONGU_CONFIRM = 15;               // küçük kaçakta onay süresi (dk)
+export const DONGU_CONFIRM = 15;               // küçük kaçakta onay süresi (dk)
 const TRAIN_DAYS = 7;
 
 const CLASSES = Object.keys(FIXTURES);
