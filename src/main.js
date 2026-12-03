@@ -118,7 +118,9 @@ const setAppPage = initAppStage((page) => {
 const showApp = (step) => setAppPage(step >= APP_FIRST && step <= APP_LAST ? step - APP_FIRST : null);
 
 let currentStep = -1;
+let slideGliding = false;   // sunum modu 3D slaytına kayarken adımı slayt belirler, kaydırma değil
 function updateStep() {
+  if (slideGliding) return;
   const step = getScrollStep();
   if (step === currentStep) return;
   currentStep = step;
@@ -237,7 +239,10 @@ function initPresentationMode() {
     requestAnimationFrame(frame);
     // Kare çizimi gecikirse bile slayt yerine otursun
     setTimeout(() => {
-      if (run === scrollRun) window.scrollTo({ top: getTop(), behavior: 'instant' });
+      if (run !== scrollRun) return;
+      window.scrollTo({ top: getTop(), behavior: 'instant' });
+      slideGliding = false;
+      updateStep();
     }, ms + 60);
   }
 
@@ -246,6 +251,7 @@ function initPresentationMode() {
     if (index >= slides.length) index = slides.length - 1;
     currentSlide = index;
     const s = slides[currentSlide];
+    slideGliding = s.step !== undefined && !!solutionWrapper;
 
     if (s.step !== undefined) {
       // 3D Deneyim adımı — solution-wrapper içinde hassas kaydırma yap
