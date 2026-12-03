@@ -8,7 +8,7 @@ import { Chart } from 'chart.js/auto';
 import { TARIFF, WATER_DATA } from '../data/config.js';
 import { Simulator, FIXED_THRESHOLD, NIGHT_RULE, DONGU_CONFIRM } from '../sim/model.js';
 import { MIN_PER_DAY, FIXTURES, LEAKS, PRESSURE, setPressureAt, leakFlowAt, fmtTime } from '../sim/engine.js';
-import { HouseTwin } from '../three/house.js';
+import { HouseTwin, LEAK_SPOT, LEAK_KEY, leakSpotOf } from '../three/house.js';
 import { initStory } from './story.js';
 
 const PEOPLE = 3;
@@ -37,7 +37,7 @@ export function initSimulation() {
   if (!canvasTop || !canvasFloor) return;
 
   const state = {
-    seed: 42, leakLevel: 0, leakStart: 540,
+    seed: 42, leakLevel: 0, leakSpot: null, leakStart: 540,
     nightPerson: false, pressureMgmt: false, graywater: false,
     playing: false, speed: 24, pos: 0,
     jury: false, revealed: false,
@@ -575,6 +575,7 @@ export function initSimulation() {
     state.jury = true; state.revealed = false;
     state.seed = 1000 + Math.floor(Math.random() * 9000);
     state.leakLevel = r < 0.15 ? 0 : r < 0.55 ? 1 : r < 0.85 ? 2 : 3;
+    state.leakSpot = null;
     state.leakStart = 360 + Math.floor(Math.random() * 840);
     state.nightPerson = Math.random() < 0.5;
     state.extraEvents = []; state.leakEnd = null; hidePop();
@@ -656,7 +657,7 @@ export function initSimulation() {
   });
   $('sim-leak').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || state.jury) return;
-    state.leakLevel = +b.dataset.leak; state.leakEnd = null; syncControls(); rebuild();
+    state.leakLevel = +b.dataset.leak; state.leakSpot = null; state.leakEnd = null; syncControls(); rebuild();
   });
   $('sim-leakstart').addEventListener('input', (e) => {
     state.leakStart = +e.target.value; state.leakEnd = null; syncControls(); rebuild();
@@ -710,8 +711,6 @@ export function initSimulation() {
     kitchen: { rate: 5.5, dur: 1.4,  closeS: 0.7 },
     washer:  { rate: 11.5, dur: 1.6, closeS: 0.1 },
   };
-  const LEAK_AT = { toilet: 1, kitchen: 2, pipe: 3 };
-  const SPOT_NAME = { 1: 'Klozet rezervuarı', 2: 'Mutfak musluğu', 3: 'Duvar içi boru' };
   const actionFns = new Set();
   let storyMode = false;
 
@@ -741,6 +740,7 @@ export function initSimulation() {
       b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
       if (b.dataset.tool === tool) b.classList.remove('nudge');
     });
+    showMarks();
   }
 
   // Elle işlemden sonra (serbest modda) gün duruyorsa canlı hızda başlat
@@ -772,16 +772,17 @@ export function initSimulation() {
     return true;
   }
 
-  function placeLeak(level) {
+  function placeLeak(level, spot = LEAK_KEY[level]) {
     if (state.jury || !level || dayOver()) return false;
-    state.leakLevel = level;
+    state.leakLevel = level; state.leakSpot = spot;
     state.leakStart = Math.min(sim.t, MIN_PER_DAY - 1);
     state.leakEnd = null;
     syncControls();
     rebuild(sim.t);
     autoRun(24);
     nudgeTool(null);
-    emit({ type: 'leak', level });
+    if (!storyMode) setTool('use');   // kaçak kondu: işaretler kalksın, ev izlensin
+    emit({ type: 'leak', level, spot });
     return true;
   }
 
@@ -790,6 +791,7 @@ export function initSimulation() {
     state.leakEnd = sim.t;
     rebuild(sim.t);
     nudgeTool(null);
+    if (!storyMode) setTool('use');
     emit({ type: 'repair', level: state.leakLevel, lost: sim.leakLost });
     return true;
   }
@@ -832,37 +834,37 @@ export function initSimulation() {
     if (key === 'pump') { togglePressure(); return; }
     if (key === 'drain') { setGraywater(!state.graywater); return; }
     const tool = state.tool;
-    if (tool === 'use') {
-      if (PRESETS[key]) manualUse(key);
-      else if (key === 'pipe') showPop('<strong>🧱 Duvar içi boru</strong>Gözle görülmeyen kaçaklar çoğu zaman buradadır. <b>💧 Kaçak koy</b> aracını seçip boruya tıklayarak bir çatlak oluştur.', 5000);
-      return;
-    }
-    if (tool === 'leak') {
-      if (LEAK_AT[key]) placeLeak(LEAK_AT[key]);
-      else showPop(`<strong>Buraya kaçak konmaz</strong>Gizli kaçak <b>klozete</b>, <b>mutfak musluğuna</b> ya da <b>duvar içi boruya</b> konabilir.`, 4000);
-      return;
-    }
+    if (tool === 'use') { if (PRESETS[key]) manualUse(key); return; }
+    if (!LEAK_SPOT[key]) return;
+    if (tool === 'leak') { placeLeak(LEAK_SPOT[key].level, key); return; }
     if (tool === 'repair') {
       if (!sim.leakActiveAt(sim.t)) { showPop('<strong>🔧 Onarılacak kaçak yok</strong>Önce <b>💧 Kaçak koy</b> ile bir kaçak oluştur.', 4000); return; }
-      if (LEAK_AT[key] === state.leakLevel) { repairLeak(); return; }
+      if (key === leakSpotOf(state)) { repairLeak(); return; }
       const fl = sim.floor[Math.max(0, sim.t - 1)];
-      showPop(`<strong>Kaçak burada değil</strong>Sensör ipucu: taban debi ${nf(fl, 2)} L/dk. ${fl < 0.15 ? 'Bu kadar küçük sızıntı genelde klozet rezervuarındadır.' : fl < 0.5 ? 'Damlayan musluk ya da rezervuar olabilir.' : 'Bu büyüklükte akış boru çatlağına işaret eder.'}`, 5000);
+      showPop(`<strong>Kaçak burada değil</strong>Sensör ipucu: taban debi ${nf(fl, 2)} L/dk. ${fl < 0.15 ? 'Bu kadar küçük akış klozetten, duştan, lavabodan ya da makine hortumundan gelebilir.' : fl < 0.5 ? 'Damlayan bir musluk olabilir.' : 'Bu büyüklükte akış boru çatlağına işaret eder.'}`, 5000);
       emit({ type: 'wrongRepair', key });
     }
   }
 
+  // Turda yalnızca turun anlattığı üç nokta, serbest kullanımda hepsi
+  const canLeak = (key) => !!LEAK_SPOT[key] && (!storyMode || LEAK_KEY[LEAK_SPOT[key].level] === key);
+
+  // Seçili araç neyin tıklanabildiğini belirler; null = tıklanamaz
   function tipFor(key) {
     if (CITY_INFO[key]) return { cityLeak: '🔴 Şebeke kaybı<small>Tıkla: ayrıntı</small>', cityHome: '🟠 Kaçak bulunan bina<small>Tıkla: ayrıntı</small>', cityPlant: '🏭 Arıtma tesisi<small>Tıkla: ayrıntı</small>' }[key];
     if (key === 'sensor') return '📟 Sayaç + DÖNGÜ sensörü<small>Tıkla: sensör şu an ne görüyor?</small>';
     if (state.jury) return null;
-    if (key === 'pump') return `⚙️ Wilo pompası<small>Tıkla: gece basınç yönetimini ${state.pressureMgmt ? 'kapat' : 'aç'}</small>`;
-    if (key === 'drain') return `🔄 Atık su hattı<small>Tıkla: ilçe arıtma döngüsünü ${state.graywater ? 'kapat' : 'aç'}</small>`;
-    const fx = FIXTURES[key];
-    const name = fx ? `${fx.icon} ${fx.label}` : '🧱 Duvar içi boru';
-    if (state.tool === 'use') return PRESETS[key] ? `${name}<small>Tıkla: suyu aç (~${nf(PRESETS[key].rate * PRESETS[key].dur, 0)} L)</small>` : `${name}<small>💧 Kaçak koy aracıyla çatlat</small>`;
-    if (state.tool === 'leak') return LEAK_AT[key] ? `💧 ${SPOT_NAME[LEAK_AT[key]]}<small>Tıkla: gizli kaçak başlat (${LEAKS[LEAK_AT[key]].label.toLowerCase()}, ${nf(LEAKS[LEAK_AT[key]].lpm, 2)} L/dk)</small>` : `${name}<small>Buraya kaçak konmaz</small>`;
-    const here = sim.leakActiveAt(sim.t) && LEAK_AT[key] === state.leakLevel;
-    return here ? `🔧 ${SPOT_NAME[state.leakLevel]}<small>Tıkla: kaçağı onar</small>` : `${name}<small>Kaçak burada mı? Tıkla ve gör</small>`;
+    // Pompa ve atık su hattı üstteki senaryo kutularından yönetilir; 3D'de yalnızca tur görevi isteyince tıklanır
+    if (key === 'pump') return twin.beacons.has(key) ? '⚙️ Wilo pompası<small>Tıkla: gece basınç yönetimini aç</small>' : null;
+    if (key === 'drain') return twin.beacons.has(key) ? '🔄 Atık su hattı<small>Tıkla: ilçe arıtma döngüsünü aç</small>' : null;
+    if (state.tool === 'use') {
+      const p = PRESETS[key], fx = FIXTURES[key];
+      return p ? `${fx.icon} ${fx.label}<small>Tıkla: suyu aç (~${nf(p.rate * p.dur, 0)} L)</small>` : null;
+    }
+    if (!canLeak(key)) return null;
+    const spot = LEAK_SPOT[key], L = LEAKS[spot.level];
+    if (state.tool === 'leak') return `💧 ${spot.name}<small>Tıkla: gizli kaçak başlat (${L.label.toLocaleLowerCase('tr')}, ${nf(L.lpm, 2)} L/dk)</small>`;
+    return alarmNow() && key === leakSpotOf(state) ? `🔧 ${spot.name}<small>Tıkla: kaçağı onar</small>` : `${spot.name}<small>Kaçak burada mı? Tıkla ve gör</small>`;
   }
 
   if (twin) {
@@ -879,20 +881,16 @@ export function initSimulation() {
   }
 
   // ── Hızlı başlangıç: ilk kez gelen biri 3 adımda sistemin özünü görsün ──
-  const LEAK_KEY = { 1: 'toilet', 2: 'kitchen', 3: 'pipe' };
   const alarmNow = () => sim.methods.dongu.first != null && sim.leakActiveAt(sim.t);
   const QS = [
-    { title: 'Bir musluğu aç', hint: () => '3D evde duşa ya da mutfak musluğuna tıkla.',
-      tool: () => 'use', beacons: () => ['shower', 'kitchen'], done: (a) => a.type === 'use' },
-    { title: 'Gizli bir kaçak koy', hint: () => '<b>💧 Kaçak koy</b> seçildi: klozete tıkla. Dakikada 0,08 L, kimse fark etmez.',
-      tool: () => 'leak', beacons: () => ['toilet'], done: (a) => a.type === 'leak' },
+    { title: 'Bir musluğu aç', hint: () => '3D evde duşa ya da mutfak musluğuna tıkla.', done: (a) => a.type === 'use' },
+    { title: 'Gizli bir kaçak koy', hint: () => '<b>💧 Kaçak koy</b> seçildi: evdeki işaretlerden birine tıkla. Örneğin klozet: dakikada 0,08 L, kimse fark etmez.', done: (a) => a.type === 'leak' },
     { title: 'DÖNGÜ bulsun, sen onar',
-      hint: () => !sim.leakInfo ? 'Önce bir kaçak koy.' : alarmNow() ? '🔔 Alarm geldi! <b>🔧 Onar</b> ile kaçağın yerine tıkla.' : 'DÖNGÜ kaçağı arıyor… birkaç saniye bekle.',
-      tool: () => (alarmNow() ? 'repair' : null), beacons: () => (alarmNow() ? [LEAK_KEY[state.leakLevel] || 'toilet'] : []),
+      hint: () => !sim.leakInfo ? 'Önce bir kaçak koy.' : alarmNow() ? '🔔 Alarm geldi! <b>🔧 Onar</b> işaretine tıkla.' : 'DÖNGÜ kaçağı arıyor… birkaç saniye bekle.',
       done: (a) => a.type === 'repair' },
   ];
   const qsDone = new Set();
-  var qsOn = false; let qsSig = '';
+  var qsOn = false;
   const qsCur = () => QS.findIndex((_, i) => !qsDone.has(i));
   const qsActive = () => qsOn && !storyMode && !state.jury;
 
@@ -913,24 +911,40 @@ export function initSimulation() {
     if (box._h !== html) { box.innerHTML = html; box._h = html; }
   }
 
-  // Geçerli adımın aracını ve 3D işaretlerini uygula (yalnızca değişince)
+  // Araç ne zaman kendiliğinden seçilir: hızlı başlangıç adımı değişince ve alarm gelince/bitince.
+  // (var: rebuild() bu satırlardan önce de çağrılıyor)
+  var autoSig = '', markSig = '', twinReady = false;
+  const freeMode = () => twinReady && !storyMode && !state.jury;
+
   function qsApply(force = false) {
-    if (!twin) return;
-    const cur = qsCur();
-    const s = qsActive() && cur >= 0 ? QS[cur] : null;
-    const tool = s ? s.tool() : null;
-    const beacons = s ? s.beacons() : [];
-    const sig = `${cur}|${tool}|${beacons.join(',')}|${qsActive()}`;
-    if (!force && sig === qsSig) return;
-    qsSig = sig;
-    if (!qsActive()) return;
-    if (tool) { setTool(tool); nudgeTool(tool); } else nudgeTool(null);
-    twin.setBeacons(beacons);
+    if (!freeMode()) { autoSig = ''; return; }
+    const cur = qsOn ? qsCur() : -1, al = alarmNow();
+    const sig = `${cur}|${al}`;
+    if (force || sig !== autoSig) {
+      autoSig = sig;
+      const tool = al ? 'repair' : cur === 0 ? 'use' : cur === 1 ? 'leak' : state.tool === 'repair' ? 'use' : null;
+      if (tool) setTool(tool);
+      nudgeTool(al || cur === 0 || cur === 1 ? tool : null);
+    }
+    showMarks();
   }
-  function qsTick() { if (qsOn) { qsApply(); qsRender(); } }
+
+  // 3D işaretleri seçili araca göre: kaçak noktaları, onarılacak yer ya da ilk adımın muslukları
+  function showMarks() {
+    if (!freeMode()) { markSig = ''; return; }
+    let list = [];
+    if (state.tool === 'leak') list = Object.entries(LEAK_SPOT).map(([key, s]) => ({ key, text: twin.isMobile ? s.short : `${s.short} · ${LEAKS[s.level].label.toLocaleLowerCase('tr')}`, cls: `spot lv${s.level}` }));
+    else if (state.tool === 'repair') { if (alarmNow()) { const key = leakSpotOf(state); list = [{ key, text: '🔧 Onar', pos: LEAK_SPOT[key].label }]; } }
+    else if (qsOn && qsCur() === 0) list = ['shower', 'kitchen'];
+    const sig = JSON.stringify(list);
+    if (sig === markSig) return;
+    markSig = sig;
+    twin.setBeacons(list);
+  }
+  function qsTick() { if (!twinReady) return; qsApply(); if (qsOn) qsRender(); }
 
   function qsStart() { if (!twin) return; qsOn = true; qsApply(true); qsRender(); }
-  function qsStop() { qsOn = false; twin?.setBeacons([]); nudgeTool(null); qsRender(); }
+  function qsStop() { qsOn = false; nudgeTool(null); showMarks(); qsRender(); }
 
   actionFns.add((a) => {
     if (!qsActive()) return;
@@ -938,7 +952,7 @@ export function initSimulation() {
     // Kaçak koymadan onar adımı tamamlanmasın; sırayla ilerlesin
     if (qsDone.has(2) && !qsDone.has(1)) qsDone.delete(2);
     qsApply(true); qsRender();
-    if (qsCur() < 0) { twin?.setBeacons([]); nudgeTool(null); setTool('use'); }
+    if (qsCur() < 0) { nudgeTool(null); setTool('use'); }
   });
   $('sim-qs')?.addEventListener('click', (e) => {
     const b = e.target.closest('[data-qs]'); if (!b) return;
@@ -970,7 +984,7 @@ export function initSimulation() {
     cancelPlay() { finishStop(false); pause(); },
     setScenario(s) {
       if (state.jury) { state.jury = false; state.revealed = false; $('sim-shell').classList.remove('jury'); $('sim-jury-banner').hidden = true; }
-      Object.assign(state, { extraEvents: [], leakEnd: null }, s);
+      Object.assign(state, { extraEvents: [], leakEnd: null, leakSpot: null }, s);
       hidePop();
       syncControls();
       rebuild(0);
@@ -991,6 +1005,7 @@ export function initSimulation() {
   };
 
   const story = twin ? initStory(api) : null;
+  twinReady = !!twin;
 
   // Bölüm ilk kez görününce günü oynat. Görevli tur kendiliğinden açılmaz (görünüm
   // aniden değişmesin); kullanıcı "Görevli turu başlat" ile kendisi açar.

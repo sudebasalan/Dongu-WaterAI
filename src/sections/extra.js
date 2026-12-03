@@ -109,29 +109,6 @@ export function renderWastes() {
     <li class="waste-item fade-up"><span class="waste-no">${i + 1}</span><div><strong>${t}</strong><span>${d}</span></div></li>`).join('');
 }
 
-// ── MALİYET & UYGULANABİLİRLİK ─────────────────────────────────────────────
-const COST_PRINCIPLES = [
-  { icon: '📡', title: 'Tek sensör', text: 'Her musluğa değil, yalnızca sayaç yanına bir sensör.' },
-  { icon: '🔧', title: 'Kolay kurulum', text: 'Tesisatı kırmaya ya da sayacı değiştirmeye gerek yok.' },
-  { icon: '🏭', title: 'İlçe/şehir ölçeğinde arıtma', text: 'Büyük tesiste birim maliyet düşer; mevcut atık su tesisleri genişletilebilir.' },
-  { icon: '📏', title: 'Veriyle planlama', text: 'Tesise gelecek yük gerçek kullanım verisiyle tahmin edilir; gereksiz kapasite kurulmaz.' },
-  { icon: '🛰️', title: 'Uzaktan izleme', text: 'Bakım ekibi yalnızca gerektiğinde sahaya gider.' },
-];
-const WINNERS = [
-  { who: 'Ev sahibi ve kiracı', what: 'Daha düşük fatura, erken kaçak uyarısı, su hasarından korunma' },
-  { who: 'Bina yönetimi', what: 'Ortak tesisat kaçağının bulunması, daha düşük ortak gider' },
-  { who: 'Belediye', what: 'Talep tahmini, kayıp-kaçakla mücadele, ulusal su hedeflerine katkı' },
-];
-
-export function renderCost() {
-  const p = document.getElementById('cost-principles');
-  const w = document.getElementById('cost-winners');
-  if (p) p.innerHTML = COST_PRINCIPLES.map(c => `
-    <div class="card cost-card fade-up"><div class="app-feature-icon" aria-hidden="true">${c.icon}</div><h4>${c.title}</h4><p>${c.text}</p></div>`).join('');
-  if (w) w.innerHTML = WINNERS.map(x => `
-    <div class="winner fade-up"><strong>${x.who}</strong><span>${x.what}</span></div>`).join('');
-}
-
 // ── YOL HARİTASI ───────────────────────────────────────────────────────────
 const ROADMAP = [
   { phase: '1. Prototip', time: 'Hackathon', text: 'Sensör prototipi, örnek veriyle kullanım ayırma modeli, Su İzim uygulama maketi.' },

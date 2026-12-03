@@ -6,6 +6,7 @@
  * düğmesi görevi otomatik yapar.
  * Sorun → Ölç → Gece → Tanı → Uyar → Kazanç → Arıt → Şehir → Kapanış.
  */
+import { LEAK_KEY } from '../three/house.js';
 import { WATER_DATA } from '../data/config.js';
 import { fmtTime, FIXTURES, LEAKS, MIN_PER_DAY } from '../sim/engine.js';
 
@@ -15,7 +16,6 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 // Başlangıç senaryosu: 3 kişilik ev, gece kalkan bir sakin. Kaçak ve Wilo
 // basınç yönetimi kapalı: onları kullanıcı kendi elleriyle açacak.
 const SCENARIO = { seed: 42, nightPerson: true, leakLevel: 0, leakStart: 540, pressureMgmt: false, graywater: false };
-const LEAK_KEY = { 1: 'toilet', 2: 'kitchen', 3: 'pipe' };
 
 function chapters(api) {
   const S = () => api.sim;
@@ -50,17 +50,17 @@ function chapters(api) {
       key: 'Ölç', shot: 'sensor', from: 30, hold: 7,
       title: '1 · Ölç: Tek sensör, tüm ev',
       tasks: [
-        { text: '📟 Sayacın yanındaki <b>DÖNGÜ sensörüne</b> tıkla', beacons: ['sensor'], cap: 60,
+        { text: '📟 Sayaçtan sonraki <b>DÖNGÜ sensörüne</b> tıkla', beacons: ['sensor'], cap: 60,
           done: (A) => A.some(a => a.type === 'sensor'), auto: () => api.pick('sensor') },
         { text: '🚿 Banyoya geçtik. <b>Duşa tıkla</b> ve suyu aç', shot: 'bathroom', tool: 'use', beacons: ['shower'], cap: 80,
           done: (A) => used(A, 'shower'), auto: () => api.manualUse('shower'), then: { minutes: 9, speed: 2 } },
       ],
       text: (A) => {
         const e = used(A, 'shower') && S().day.events.find(x => x.manual && x.type === 'shower');
-        if (!e) return `Evin su girişine, sayacın yanına küçük bir <b>ESP32 akış ve basınç sensörü</b> takılıyor. Boru kesilmiyor, her musluğa ayrı cihaz gerekmiyor. Sensör <b>saniyede 1 ölçüm</b> alıyor.<br><span class="st-live">Şu an: ${nf(S().flow[cur()], 2)} L/dk · ${nf(S().pressure[cur()] || 3, 2)} bar</span>`;
+        if (!e) return `Sayaçtan hemen sonra, evin ana borusuna küçük bir <b>ESP32 akış ve basınç sensörü</b> bağlanıyor. Sayaç değişmiyor, her musluğa ayrı cihaz gerekmiyor. Sensör <b>saniyede 1 ölçüm</b> alıyor.<br><span class="st-live">Şu an: ${nf(S().flow[cur()], 2)} L/dk · ${nf(S().pressure[cur()] || 3, 2)} bar</span>`;
         let pMin = 3;
         for (let m = Math.floor(e.start); m < Math.min(S().t, e.start + e.dur); m++) pMin = Math.min(pMin, S().pressure[m]);
-        return `Duşu açtın: sensör anında <b>${nf(e.rate, 1)} L/dk</b> gördü, basınç <b>${nf(pMin, 2)} bar</b>'a indi. Boru kesilmedi, duşa ayrı cihaz takılmadı: <b>tek sensör tüm evi</b> duyuyor.<br><span class="st-live">Şu an: ${nf(S().flow[cur()], 2)} L/dk · ${nf(S().pressure[cur()] || 3, 2)} bar</span>`;
+        return `Duşu açtın: sensör anında <b>${nf(e.rate, 1)} L/dk</b> gördü, basınç <b>${nf(pMin, 2)} bar</b>'a indi. Sayaç değişmedi, duşa ayrı cihaz takılmadı: <b>tek sensör tüm evi</b> duyuyor.<br><span class="st-live">Şu an: ${nf(S().flow[cur()], 2)} L/dk · ${nf(S().pressure[cur()] || 3, 2)} bar</span>`;
       },
     },
     {
@@ -75,7 +75,7 @@ function chapters(api) {
       text: (A) => {
         const nr = S().methods.night.alarms[0];
         if (!used(A, 'toilet') && !nr) return 'Gece. Herkes uyuyor, sayaç sıfırda. Klasik <b>"gece sıfır" kuralı</b> 02:00–05:00 arasında <i>herhangi</i> bir akış görürse alarm verir. Bakalım ne olacak…';
-        const a = `Klasik <b>gece kuralı</b>: ${nr ? `<span class="st-bad">🔔 ${fmtTime(nr.t)}'de yanlış alarm verdi</span>, oysa sadece biri tuvalete kalkmıştı.` : '<i>izliyor…</i>'} <b>DÖNGÜ</b> bu evin gece rutinini 7 günde öğrendiği için <span class="st-good">sessiz kaldı</span>.`;
+        const a = `Klasik <b>gece kuralı</b>: ${nr ? `<span class="st-bad">🔔 ${fmtTime(nr.t)}'de yanlış alarm verdi</span>, oysa sadece biri tuvalete kalkmıştı.` : '<i>izliyor…</i>'} <b>DÖNGÜ</b> kullanım kısa sürüp akış yeniden sıfıra indiği için <span class="st-good">sessiz kaldı</span>.`;
         if (!api.state.pressureMgmt) return a;
         return `${a}<br>⚙️ <b>Wilo basınç yönetimi açıldı:</b> gece basıncı 3'ten <b>2 bara</b> indi. Borular daha az zorlanıyor, olası bir kaçak <b>%33 daha yavaş</b> akıyor.`;
       },
@@ -125,7 +125,7 @@ function chapters(api) {
         const st = s.opts.leakStart;
         if (s.repaired) return `<span class="st-good">🔧 Kaçağı onardın.</span> Taban debi yeniden <b>${nf(s.floor[cur()], 3)} L/dk</b>. Toplam kayıp yalnızca <b>~${nf(s.leakLost)} L</b>.${dg != null ? ` DÖNGÜ ${dg - st} dakikada haber vermişti.` : ''}<br><b>Sabit eşik</b> bu kaçağı hiç görmedi: onun 0,5 L/dk eşiğinin çok altında.`;
         if (dg == null) return `Kaçak başladı. Musluklar kapalıyken bile sayaç <b>sıfıra inemiyor</b> (${nf(s.leak[cur()], 2)} L/dk). DÖNGÜ son 30 dakikanın <b>en düşük debisini</b> (taban debi) izliyor: <span class="st-bad">${nf(s.floor[cur()], 3)} L/dk</span>. Bu, öğrendiği <b>0,02 L/dk</b> eşiğini geçip orada kalırsa alarm verecek… <span class="st-live">${Math.max(0, s.t - st)} dk</span>`;
-        return `<span class="st-good">🔔 DÖNGÜ kaçağı ${dg - st} dakikada yakaladı</span> ve telefona bildirim gönderdi: <i>"${s.floor[cur()] < 0.15 ? 'Klozet rezervuarını kontrol edin.' : 'Musluk ve boruları kontrol edin.'}"</i>`;
+        return `<span class="st-good">🔔 DÖNGÜ kaçağı ${dg - st} dakikada yakaladı</span> ve telefona bildirim gönderdi: <i>"${s.floor[cur()] < 0.15 ? 'Önce klozeti, sonra muslukları ve duşu kontrol edin.' : 'Muslukları ve boruları kontrol edin.'}"</i>`;
       },
     },
     {
@@ -382,7 +382,7 @@ export function initStory(api) {
     api.seek(7 * 60);
     api.setSpeed(1);
     api.play();
-    api.showPop('<strong>🧪 Laboratuvar</strong>Ev tamamen senin. Sağdaki araçlarla <b>🖐 musluk aç</b>, <b>💧 kaçak koy</b>, <b>🔧 onar</b>; pompaya ve atık su hattına tıkla. Üstteki şeritten hızı ve senaryoyu değiştir.', 10000);
+    api.showPop('<strong>🧪 Laboratuvar</strong>Ev tamamen senin. Sağdaki araçlarla <b>🖐 musluk aç</b>, <b>💧 kaçak koy</b>, <b>🔧 onar</b>. Üstteki şeritten hızı ve senaryoyu değiştir.', 10000);
   }
 
   function togglePause() {

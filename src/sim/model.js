@@ -152,9 +152,9 @@ export function classify(model, x) {
 
 // ── Akışa göre kaçak türü tahmini (uygulamadaki tavsiye için) ───────────────
 function leakHint(floor) {
-  if (floor < 0.15) return 'Klozet rezervuarını ve damlayan muslukları kontrol edin.';
-  if (floor < 0.5) return 'Rezervuar şamandırasını ve musluk contalarını kontrol edin.';
-  return 'Boru hattında ciddi kaçak olabilir — ana vanayı kapatın.';
+  if (floor < 0.15) return 'Sürekli küçük bir akış var. Önce klozeti, sonra muslukları ve duşu kontrol edin.';
+  if (floor < 0.5) return 'Sürekli bir akış var. Muslukları ve klozet rezervuarını kontrol edin.';
+  return 'Büyük bir akış var, boru çatlamış olabilir. Ana vanayı kapatın.';
 }
 
 // ── Simülatör ──────────────────────────────────────────────────────────────

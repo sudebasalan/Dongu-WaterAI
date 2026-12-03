@@ -17,14 +17,13 @@
     </a>
     <ul class="nav-links">
       <li><a href="#problem">Problem</a></li>
-      <li><a href="#solution">Çözüm</a></li>
-      <li><a href="#signatures">Yapay Zekâ</a></li>
-      <li><a href="#app">Su İzim</a></li>
-      <li><a href="#graywater">Arıtma</a></li>
+      <li><a href="#bridge">Çözüm</a></li>
       <li><a href="#valuestream">Değer Akışı</a></li>
-      <li><a href="#simulation">Simülasyon</a></li>
       <li><a href="#vision">Şehir</a></li>
       <li><a href="#roadmap">Yol Haritası</a></li>
+      <li><a href="#solution">3D Deneyim</a></li>
+      <li><a href="#simulation">Simülasyon</a></li>
+      <li><a href="#app">Su İzim</a></li>
     </ul>
     <div style="display:flex; align-items:center; gap:0.75rem;">
       <button id="btn-presentation-mode" class="btn btn-outline" style="padding:0.4em 0.9em; font-size:0.8rem; border-color:rgba(15,163,177,0.5);" title="Projeksiyon ve jüri sunumu için tam ekran slayt modu (Kısayol: F tuşu)">
@@ -53,7 +52,6 @@
         <span class="hero-name-text">DÖNGÜ</span>
       </h1>
       <p class="hero-slogan">Evini tanıyan, kaçağı yakalayan, suyunu yeniden kullanan akıllı şehir.</p>
-      <div class="video-slot video-slot-hero" data-video="intro"></div>
       <div class="hero-badges">
         <span class="hero-event-text">Water AI Hackathon 2026</span>
         <div class="logo-row" id="hero-logos"></div>
@@ -119,7 +117,7 @@
         "Ölç → Tanı → Uyar → Arıt → Yeniden Kullan"
       </p>
       <p style="color:var(--gray-300); max-width:750px; margin:-1.5rem auto 2.5rem; font-size:1.1rem;">
-        Her dairenin sayacının yanına takılan küçük bir sensör, evin su alışkanlığını öğrenir. Kaçakta uyarır. Kullanılan su, il koşullarına göre kurulan ilçe ya da şehir arıtma tesislerinde arıtılıp yeniden şehre kazandırılır; herkes kendi suyunun ne kadarının geri döndüğünü uygulamada görür.
+        Her dairede sayaçtan sonra ana boruya bağlanan küçük bir sensör, evin su alışkanlığını öğrenir. Kaçakta uyarır. Kullanılan su, il koşullarına göre kurulan ilçe ya da şehir arıtma tesislerinde arıtılıp yeniden şehre kazandırılır; herkes kendi suyunun ne kadarının geri döndüğünü uygulamada görür.
       </p>
       <div class="bridge-cols">
         <div class="bridge-col fade-up">
@@ -137,7 +135,76 @@
       <div class="bridge-conclusion fade-up">
         Evden başlayıp şehre ölçeklenen kapalı su döngüsü. ↓
       </div>
-      <div class="video-slot video-slot-center" data-video="solution"></div>
+    </div>
+  </section>
+
+  <!-- ─────────────── BÖLÜM: DEĞER AKIŞ HARİTASI ─────────── -->
+  <section id="valuestream" aria-labelledby="vsm-title">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head-text">
+          <span class="section-eyebrow">Suyun Değer Akış Haritası</span>
+          <h2 class="section-title" id="vsm-title">Bir damlanın yolculuğu</h2>
+          <p class="section-subtitle">Su nerede değer kazanıyor, nerede kayboluyor? Değer akış haritası, üretimde israfı bulmak için kullanılan bir yalın yönetim aracı. Biz bu aracı suya uyguladık ve bir dairenin suyunu barajdan kanalizasyona kadar takip ettik. Düğmelerle bugünü ve DÖNGÜ ile yarını karşılaştırın.</p>
+        </div>
+      </div>
+      <div class="card vsm" id="vsm-root"></div>
+      <h3 class="vsm-wastes-title">Haritada görünen yedi su israfı</h3>
+      <ol class="vsm-wastes" id="vsm-wastes"></ol>
+    </div>
+  </section>
+
+  <!-- ─────────────── BÖLÜM 9: VİZYON (ŞEHİR ÖLÇEĞİ) ─────── -->
+  <section id="vision" aria-labelledby="vision-title">
+    <div class="container">
+<div class="section-head">
+        <div class="section-head-text">
+      <span class="section-eyebrow">Büyüme Vizyonu · Şehirler Odağı</span>
+      <h2 class="section-title" id="vision-title">Daireden Şehre Büyüyen Su Aklı</h2>
+      <p class="section-subtitle">Projemiz yalnızca bir ev projesi değil; daireden başlayıp ilçe arıtma tesislerine ve akıllı kente uzanan bir şehir vizyonudur.</p>
+        </div>
+      </div>
+
+      <div class="vision-zoom" id="vision-zoom" aria-hidden="true">
+        <div class="zoom-stage">
+          <div class="zoom-bubble" id="zoom-1">🏠</div>
+          <div class="zoom-label">1. Daire</div>
+        </div>
+        <div class="zoom-arrow">→</div>
+        <div class="zoom-stage">
+          <div class="zoom-bubble" id="zoom-2">🏢</div>
+          <div class="zoom-label">2. Bina</div>
+        </div>
+        <div class="zoom-arrow">→</div>
+        <div class="zoom-stage">
+          <div class="zoom-bubble" id="zoom-3">🏘️</div>
+          <div class="zoom-label">3. İlçe</div>
+        </div>
+        <div class="zoom-arrow">→</div>
+        <div class="zoom-stage">
+          <div class="zoom-bubble" id="zoom-4">🌆</div>
+          <div class="zoom-label">4. Şehir</div>
+        </div>
+      </div>
+
+      <div class="vision-grid" id="vision-grid" aria-label="Vizyon adımları"></div>
+
+      <!-- Akıllı Şehir & Mahalle Su Kayıp Haritası (SCADA Paneli) -->
+      <div id="city-heatmap-container" style="margin-top:3.5rem;"></div>
+    </div>
+  </section>
+
+  <!-- ─────────────── BÖLÜM: YOL HARİTASI ────────────────── -->
+  <section id="roadmap" class="surface-mid" aria-labelledby="roadmap-title">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head-text">
+          <span class="section-eyebrow">Yol Haritası</span>
+          <h2 class="section-title" id="roadmap-title">Prototipten şehre</h2>
+          <p class="section-subtitle">Küçük başlayıp, ölçerek ve öğrenerek büyüyoruz.</p>
+        </div>
+      </div>
+      <ol class="roadmap" id="roadmap-list"></ol>
     </div>
   </section>
 
@@ -148,15 +215,15 @@
         <div class="section-head-text">
           <span class="section-eyebrow">Nasıl Ölçüyoruz? · 3D Deneyim</span>
           <h2 class="section-title">Tek sensör, tüm ev</h2>
-          <p class="section-subtitle">Her musluğa ayrı sayaç takmak pahalı ve zahmetli. Biz evin su girişine, sayacın yanına tek bir akış ve basınç sensörü takıyoruz. Aşağı kaydırarak suyun sensörden yapay zekâya, oradan uygulamaya ve arıtmaya yolculuğunu izleyin.</p>
+          <p class="section-subtitle">Her musluğa ayrı sayaç takmak pahalı ve zahmetli. Biz sayaca dokunmadan, sayaçtan hemen sonra evin ana borusuna tek bir akış ve basınç sensörü bağlıyoruz. Aşağı kaydırarak suyun sensörden yapay zekâya, oradan uygulamaya ve arıtmaya yolculuğunu izleyin.</p>
         </div>
-        <div class="video-slot" data-video="measure"></div>
       </div>
     </div>
     <div class="solution-sticky-wrapper" id="solution-wrapper">
       <div class="solution-sticky">
         <div class="solution-canvas-wrap" id="solution-canvas-wrap">
           <canvas id="three-canvas" aria-hidden="true"></canvas>
+          <div class="app-stage" id="app-stage" inert></div>
           <div id="three-fallback" style="display:none; padding:2rem; text-align:center;">
             <div style="font-size:4rem; margin-bottom:1rem;">🔧</div>
             <p style="color:var(--gray-300);">3D görünüm yüklenemedi.<br>Lütfen WebGL destekli modern bir tarayıcı kullanın.</p>
@@ -174,8 +241,8 @@
           <!-- Adım 1 -->
           <div class="solution-step" data-step="1" id="step-1">
             <span class="step-number">Adım 2 / 6 · Ölçüm</span>
-            <h2 class="step-title">Sensör dinler & basıncı tartar.</h2>
-            <p class="step-body">Mevcut sayaca dokunmadan yanına takılan küçük akış ve basınç sensörü, saniyede bir ölçüm yapar. Boruyu kesmeye veya her musluğa sensör takmaya gerek yoktur.</p>
+            <h2 class="step-title">Sensör algılar, basıncı ölçer.</h2>
+            <p class="step-body">Sayaçtan hemen sonra, evin ana borusuna bağlanan ayrı bir cihazdır; eski ya da yeni her sayaçla çalışır. Suyun akışını ve basıncını saniyede bir ölçer, 7 günde evin normal düzenini öğrenir. Sayacı değiştirmeye veya her musluğa sensör takmaya gerek yoktur.</p>
           </div>
 
           <!-- Adım 2 -->
@@ -189,7 +256,7 @@
           <div class="solution-step" data-step="3" id="step-3">
             <span class="step-number">Adım 4 / 6 · Yapay Zekâ</span>
             <h2 class="step-title">Su imzası çözülür.</h2>
-            <p class="step-body">HydroSense mantığıyla çalışan YZ; akış süresi, darbe frekansı ve debiden cihazı %97,9 doğrulukla tanır: Tuvalet, duş, çamaşır makinesi veya mutfak musluğu ayrıştırılır.</p>
+            <p class="step-body">Her eşya suyu farklı kullanır. Yapay zekâ akışın miktarına, süresine ve vananın nasıl kapandığına bakarak bunun duş mu, tuvalet mi, çamaşır makinesi mi, mutfak mı olduğunu tanır. Yöntemin dayandığı HydroSense araştırmasında %97,9 doğruluğa ulaşılmıştır.</p>
           </div>
 
           <!-- Adım 4 -->
@@ -205,8 +272,36 @@
             </span>
           </div>
 
+          <!-- Uygulama: Evim -->
+          <div class="solution-step app-step" data-step="5" id="step-5">
+            <span class="step-number">Adım 5 / 6 · Su İzim · Evim</span>
+            <h2 class="step-title">Evin tek bakışta.</h2>
+            <p class="step-body">Uygulama açılınca ilk soru cevaplanır: evde kaçak var mı? Altında bugünkü kullanım ve kişi başı 120 litrelik ulusal hedef durur. Ev halkı ve takvim, misafir ya da vardiya gibi değişiklikleri sisteme anlatır.</p>
+          </div>
+
+          <!-- Uygulama: Analiz -->
+          <div class="solution-step app-step" data-step="6" id="step-6">
+            <span class="step-number">Adım 5 / 6 · Su İzim · Analiz</span>
+            <h2 class="step-title">Su nereye gitti?</h2>
+            <p class="step-body">Yapay zekâ tek sensörün verisini eşyalara ayırır: duş, tuvalet, mutfak ve çamaşır ayrı ayrı görünür. Saatlik grafik suyun en çok ne zaman aktığını gösterir.</p>
+          </div>
+
+          <!-- Uygulama: Rapor -->
+          <div class="solution-step app-step" data-step="7" id="step-7">
+            <span class="step-number">Adım 5 / 6 · Su İzim · Rapor</span>
+            <h2 class="step-title">Faturan gelmeden bilirsin.</h2>
+            <p class="step-body">Ay sonu tahmini, haftalık gidişat ve kaçak günlüğü tek sayfada. Hangi kaçak ne zaman bulundu, fark edilmeseydi kaç liraya mal olurdu ve nasıl tasarruf edilir, hepsi burada.</p>
+          </div>
+
+          <!-- Uygulama: Döngü -->
+          <div class="solution-step app-step" data-step="8" id="step-8">
+            <span class="step-number">Adım 5 / 6 · Su İzim · Döngü</span>
+            <h2 class="step-title">Kullandığın su geri döner.</h2>
+            <p class="step-body">Evden çıkan suyun ilçe tesisinde arıtılıp şehre dönen payı, yani Döngü Oranı burada görünür. Sıradaki adımda bu yolculuğun kendisini izliyoruz.</p>
+          </div>
+
           <!-- Adım 5 -->
-          <div class="solution-step" data-step="5" id="step-5">
+          <div class="solution-step" data-step="9" id="step-9">
             <span class="step-number">Adım 6 / 6 · Arıtma & Döngü</span>
             <h2 class="step-title">Su kaybolmaz, arıtılıp geri döner.</h2>
             <p class="step-body">Evden çıkan su, il koşullarına göre kurulan ilçe ya da şehir ölçeğindeki arıtma tesisine ulaşır. Arıtılan su park ve yeşil alan sulamasında, sokak temizliğinde ve sanayide yeniden kullanılır. Su İzim uygulamasında kendi kullandığınız suyun ne kadarının arıtılıp şehre geri döndüğünü görürsünüz.</p>
@@ -214,204 +309,6 @@
 
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- ─────────────── BÖLÜM: SU İMZASI & HYDROSENSE ───────── -->
-  <section id="signatures" class="surface-mid" aria-labelledby="sig-title">
-    <div class="container">
-      <span class="section-eyebrow">Yapay Zekâ Metodolojisi</span>
-      <h2 class="section-title" id="sig-title">Yapay zekâ "mutfak mı, tuvalet mi" nasıl anlıyor?</h2>
-      <p class="section-subtitle">
-        Her musluk açılıp kapandığında boru tesisatında kendine özgü bir basınç ve akış dalgası oluşur.
-        Washington Üniversitesi'nin HydroSense araştırması, tek bir noktadan %97,9 doğrulukla armatür tanınabildiğini kanıtlamıştır.
-      </p>
-
-
-      <div class="grid-4" id="signatures-grid" style="margin:2.5rem 0;" aria-label="Su imzası türleri"></div>
-
-      <!-- Öğrenme Dönemi ve İstisnalar Banner -->
-      <div class="card" style="margin-top:2rem; background:rgba(15,163,177,0.06); border-color:rgba(15,163,177,0.25);">
-        <h3 style="color:var(--teal); margin-bottom:1rem; font-size:1.3rem;">🧠 2–4 Haftalık Öğrenme Dönemi ve İstisnalar</h3>
-        <div class="grid-2" style="gap:2rem;">
-          <div>
-            <h4 style="margin-bottom:0.4rem;">Evin Kendi Normali Oluşur</h4>
-            <p style="font-size:0.92rem; color:var(--gray-300); line-height:1.6;">
-              Uygulama ilk haftalarda mikro-sorularla evi öğrenir: <em>"Az önce 8 litre kullanıldı; bu neydi? Tuvalet / Duş / Mutfak"</em>.
-              Böylece her evin haftalık ritmi, uyanma saati ve su alışkanlığı kişiselleşir.
-            </p>
-          </div>
-          <div>
-            <h4 style="margin-bottom:0.4rem;">Hayatın İstisnalarını Anlar</h4>
-            <p style="font-size:0.92rem; color:var(--gray-300); line-height:1.6;">
-              <strong>Vardiyalı Çalışma:</strong> Gece çalışan kullanıcı sabah kullanımını normalleştirir.<br>
-              <strong>Tatil Modu:</strong> "5 gün evde yokum" dendiğinde 1 damlalık akış dahi acil alarma dönüşür.<br>
-              <strong>Misafir / Temizlik:</strong> Cumartesi günleri çamaşır döngüsü arıza sanılmaz.
-            </p>
-          </div>
-        </div>
-        <div class="video-slot video-slot-inline" data-video="exceptions"></div>
-      </div>
-
-      <!-- 3 Seviyeli Uyarı Kartları -->
-      <div style="margin-top:3rem;">
-        <div class="section-head">
-          <div class="section-head-text">
-            <span class="section-eyebrow">Kaçak & Arıza Yönetimi</span>
-            <h3 style="margin-bottom:1rem;">Kaçağı fatura gelmeden yakala</h3>
-            <p class="section-subtitle" style="font-size:1rem;">Dört işarete bakıyoruz: evin normaline uymayan uzun akış, gece sıfıra inmeyen kullanım, bilinen hiçbir kullanıma benzemeyen akış imzası ve “evde yokum” denilen saatlerde görülen akış. Bina ölçeğinde de ana sayaç ile dairelerin toplamı karşılaştırılarak ortak tesisat kaçağı bulunur.</p>
-          </div>
-          <div class="video-slot" data-video="alerts"></div>
-        </div>
-        <div class="grid-3" id="alert-levels-grid"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ─────────────── BÖLÜM: SU İZİM UYGULAMASI ──────────── -->
-  <section id="app" aria-labelledby="app-title">
-    <div class="container">
-      <div class="section-head">
-        <div class="section-head-text">
-          <span class="section-eyebrow">Mobil Uygulama</span>
-          <h2 class="section-title" id="app-title">Su faturanız artık bir sayı değil, bir hikâye.</h2>
-          <p class="section-subtitle"><strong>Su İzim</strong>, evinizin su ayak izini cebinize getirir: nerede, ne zaman, ne kadar su kullandığınızı gösterir, kaçakta uyarır ve kullandığınız suyun ne kadarının arıtılıp geri döndüğünü görünür kılar.</p>
-        </div>
-        <div class="video-slot" data-video="app"></div>
-      </div>
-      <div class="grid-4 app-grid" id="app-features" aria-label="Uygulama özellikleri"></div>
-    </div>
-  </section>
-
-  <!-- ─────────────── BÖLÜM: İLÇE/ŞEHİR ARITMA & DÖNGÜ ORANI ─── -->
-  <section id="graywater" class="surface-mid" aria-labelledby="gw-title">
-    <div class="container">
-      <div class="section-head">
-        <div class="section-head-text">
-          <span class="section-eyebrow">Arıtma & Geri Kazanım</span>
-          <h2 class="section-title" id="gw-title">Su kaybolmasın, arıtılıp şehre dönsün.</h2>
-          <p class="section-subtitle">
-            Arıtma binalarda değil, il koşullarına göre kurulan ilçe ya da şehir ölçeğindeki tesislerde yapılır. Daire sensörlerinden gelen anonim veri, tesise ne zaman ne kadar su geleceğini önceden gösterir; uygulama da herkese kendi suyunun ne kadarının geri döndüğünü söyler.
-          </p>
-        </div>
-        <div class="video-slot" data-video="graywater"></div>
-      </div>
-
-      <div class="grid-2" style="margin:2.5rem 0; gap:2.5rem; align-items:center;">
-        <div>
-          <div class="card" style="margin-bottom:1.25rem;">
-            <div style="display:flex; gap:1rem; align-items:flex-start;">
-              <span style="font-size:2rem;">🗺️</span>
-              <div>
-                <h4 style="color:var(--teal);">İl Koşullarına Göre Ölçek</h4>
-                <p style="font-size:0.9rem; color:var(--gray-300);">Nüfusu yoğun büyükşehirlerde ilçe bazlı tesisler, daha küçük illerde tek bir şehir tesisi kurulur. Mevcut atık su arıtma tesisleri ileri arıtma ile genişletilebilir.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="card" style="margin-bottom:1.25rem;">
-            <div style="display:flex; gap:1rem; align-items:flex-start;">
-              <span style="font-size:2rem;">🌳</span>
-              <div>
-                <h4 style="color:var(--green);">Geri Kazanım: Şehre Dönen Su</h4>
-                <p style="font-size:0.9rem; color:var(--gray-300);">Arıtılan su park ve yeşil alan sulamasında, sokak temizliğinde, sanayide ve itfaiye rezervinde kullanılır. Böylece bu işler için içme suyu harcanmaz.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="card" style="margin-bottom:1.25rem;">
-            <div style="display:flex; gap:1rem; align-items:flex-start;">
-              <span style="font-size:2rem;">📱</span>
-              <div>
-                <h4 style="color:var(--teal-light);">Uygulamada Kendi Döngünüz</h4>
-                <p style="font-size:0.9rem; color:var(--gray-300);">Su İzim, kullandığınız suyun ne kadarının ilçenizin tesisinde arıtılıp şehre geri döndüğünü <strong>Döngü Oranı</strong> olarak gösterir.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div style="display:flex; gap:1rem; align-items:flex-start;">
-              <span style="font-size:2rem;">⚙️</span>
-              <div>
-                <h4 style="color:var(--amber);">Wilo Pompalar & Yük Tahmini</h4>
-                <p style="font-size:0.9rem; color:var(--gray-300);">Yapay zekâ, dairelerden gelen anonim kullanım verisiyle tesise gelecek atık su yükünü saat saat tahmin eder; pompa ve arıtma kademeleri buna göre çalışır.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- İnteraktif İlçe Döngü Hesaplayıcı -->
-        <div class="card" style="background:rgba(15,163,177,0.08); border:2px solid rgba(15,163,177,0.3); padding:2rem;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; gap:0.75rem; flex-wrap:wrap;">
-            <h3 style="font-size:1.3rem; color:var(--white);">İlçe Döngü Hesaplayıcı</h3>
-            <span class="source-label text-teal">Örnek senaryo</span>
-          </div>
-
-          <div style="margin-bottom:1.25rem;">
-            <label for="calc-pop" style="display:flex; justify-content:space-between; font-size:0.85rem; color:var(--gray-300); margin-bottom:0.4rem;">
-              <span>İlçe nüfusu</span>
-              <strong style="color:var(--teal); font-size:1rem;" id="calc-pop-val">200.000</strong>
-            </label>
-            <input type="range" id="calc-pop" min="20000" max="1000000" step="10000" value="200000" class="sim-slider" style="width:100%;">
-          </div>
-
-          <div style="margin-bottom:1.5rem;">
-            <label for="calc-rate" style="display:flex; justify-content:space-between; font-size:0.85rem; color:var(--gray-300); margin-bottom:0.4rem;">
-              <span>Arıtılıp geri kazanılan pay</span>
-              <strong style="color:var(--teal); font-size:1rem;" id="calc-rate-val">%15</strong>
-            </label>
-            <input type="range" id="calc-rate" min="5" max="60" step="1" value="15" class="sim-slider" style="width:100%;">
-          </div>
-
-          <div class="grid-2" style="gap:1rem; text-align:center; margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid rgba(255,255,255,0.1);">
-            <div style="background:rgba(0,0,0,0.25); padding:0.9rem; border-radius:var(--radius-md);">
-              <div style="font-size:0.75rem; color:var(--gray-300);">Aylık geri kazanılan su</div>
-              <div style="font-size:1.6rem; font-weight:800; color:var(--teal);" id="calc-month-m3">–</div>
-              <div style="font-size:0.75rem; color:var(--green);" id="calc-pools">–</div>
-            </div>
-            <div style="background:rgba(0,0,0,0.25); padding:0.9rem; border-radius:var(--radius-md);">
-              <div style="font-size:0.75rem; color:var(--gray-300);">Kişi başı geri dönen</div>
-              <div style="font-size:1.6rem; font-weight:800; color:var(--green);" id="calc-person-l">–</div>
-              <div style="font-size:0.75rem; color:var(--amber);" id="calc-day-m3">–</div>
-            </div>
-          </div>
-          <p style="font-size:0.75rem; color:var(--gray-500); margin-top:1rem; text-align:center;">
-            * Varsayım: kişi başı günde 130 L su; bunun ~%90'ı atık su olarak tesise ulaşır. Türkiye'nin 2030 hedefi, arıtılmış atık suyun %15'inin yeniden kullanılmasıdır.
-          </p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ─────────────── BÖLÜM: DEĞER AKIŞ HARİTASI ─────────── -->
-  <section id="valuestream" aria-labelledby="vsm-title">
-    <div class="container">
-      <div class="section-head">
-        <div class="section-head-text">
-          <span class="section-eyebrow">Suyun Değer Akış Haritası</span>
-          <h2 class="section-title" id="vsm-title">Bir damlanın yolculuğu</h2>
-          <p class="section-subtitle">Su nerede değer kazanıyor, nerede kayboluyor? Değer akış haritası, üretimde israfı bulmak için kullanılan bir yalın yönetim aracı. Biz bu aracı suya uyguladık ve bir dairenin suyunu barajdan kanalizasyona kadar takip ettik. Düğmelerle bugünü ve DÖNGÜ ile yarını karşılaştırın.</p>
-        </div>
-        <div class="video-slot" data-video="valuestream"></div>
-      </div>
-      <div class="card vsm" id="vsm-root"></div>
-      <h3 class="vsm-wastes-title">Haritada görünen yedi su israfı</h3>
-      <ol class="vsm-wastes" id="vsm-wastes"></ol>
-    </div>
-  </section>
-
-  <!-- ─────────────── BÖLÜM 6: YZ NEREDE ─────────────────── -->
-  <section id="ai-section" class="surface-mid" aria-labelledby="ai-title">
-    <div class="container">
-<div class="section-head">
-        <div class="section-head-text">
-      <span class="section-eyebrow">Yapay Zekâ Katmanı</span>
-      <h2 class="section-title" id="ai-title">Yapay zekâ tam olarak nerede?</h2>
-      <p class="section-subtitle">Üç kritik noktada &mdash; jargonsuz ve somut değer üreten algoritma yapısı.</p>
-        </div>
-        <div class="video-slot" data-video="ai-section"></div>
-      </div>
-      <div class="ai-grid" id="ai-grid" aria-label="Yapay zekâ kullanım alanları"></div>
     </div>
   </section>
 
@@ -424,7 +321,6 @@
       <h2 class="section-title" id="sim-title">Kendin dene: Gizli kaçağı DÖNGÜ bulsun</h2>
       <p class="section-subtitle">Bu sanal ev senin. Bir musluğu aç, sonra kimsenin fark etmeyeceği bir kaçak koy ve DÖNGÜ'nün onu nasıl bulduğunu izle. Uzman görünümünde üç tespit yönteminin yarışını ve tüm grafikleri görebilirsin.</p>
         </div>
-        <div class="video-slot" data-video="simulation"></div>
       </div>
       <div class="sim-topline">
         <span class="sim-label">Simülasyon: Sentetik Veri · 3 kişilik hane</span>
@@ -459,7 +355,7 @@
             <span class="sim-field-label">Gizli kaçak</span>
             <div class="sim-seg" id="sim-leak" role="group" aria-label="Kaçak büyüklüğü">
               <button data-leak="0" aria-pressed="true">Yok</button>
-              <button data-leak="1" aria-pressed="false">Küçük · klozet</button>
+              <button data-leak="1" aria-pressed="false">Küçük · sızıntı</button>
               <button data-leak="2" aria-pressed="false">Orta · musluk</button>
               <button data-leak="3" aria-pressed="false">Büyük · boru</button>
             </div>
@@ -494,11 +390,12 @@
             </div>
             <div class="twin-tools" id="twin-tools" role="toolbar" aria-label="Ev araçları">
               <button data-tool="use" aria-pressed="true" title="Bir armatüre tıkla: su açılır">🖐 Kullan</button>
-              <button data-tool="leak" aria-pressed="false" title="Klozete, mutfak musluğuna ya da boruya tıkla: gizli kaçak başlar">💧 Kaçak koy</button>
+              <button data-tool="leak" aria-pressed="false" title="İşaretli noktalardan birine tıkla: gizli kaçak başlar">💧 Kaçak koy</button>
               <button data-tool="repair" aria-pressed="false" title="Kaçağın olduğu yere tıkla: onarılır">🔧 Onar</button>
             </div>
             <div class="twin-hint">👆 Evdeki eşyalara tıkla · ↔ sürükleyerek döndür</div>
           </div>
+          <div class="sim-toast" id="sim-toast" role="status" hidden></div>
         </div>
 
         <div class="sim-status" id="sim-status" role="status" aria-live="polite">
@@ -544,7 +441,6 @@
           </aside>
         </div>
 
-        <div class="sim-toast" id="sim-toast" role="status" hidden></div>
       </div>
 
       <h3 class="method-head">Aynı evde üç yöntem yarışıyor: kaçağı kim, ne zaman buldu?</h3>
@@ -582,77 +478,17 @@
     </div>
   </section>
 
-  <!-- ─────────────── BÖLÜM: MALİYET & UYGULANABİLİRLİK ──── -->
-  <section id="cost" class="surface-deep" aria-labelledby="cost-title">
+  <!-- ─────────────── BÖLÜM: SU İZİM UYGULAMASI ──────────── -->
+  <section id="app" aria-labelledby="app-title">
     <div class="container">
       <div class="section-head">
         <div class="section-head-text">
-          <span class="section-eyebrow">Maliyet & Uygulanabilirlik</span>
-          <h2 class="section-title" id="cost-title">Ucuz, ölçeklenebilir, uygulanabilir</h2>
-          <p class="section-subtitle">Evde yalnızca küçük bir sensör var; pahalı olan arıtma ise ilçe ya da şehir ölçeğinde, mümkün olduğunda mevcut atık su arıtma tesislerinin genişletilmesiyle yapılır. Büyük tesislerde metreküp başına maliyet düşer ve yatırım binlerce haneye yayılır.</p>
-        </div>
-        <div class="video-slot" data-video="cost"></div>
-      </div>
-      <div class="cost-grid" id="cost-principles"></div>
-      <h3 class="cost-sub">Kim kazanır?</h3>
-      <div class="winners" id="cost-winners"></div>
-      <p class="vsm-note">Sensör ve arıtma ünitesi birim maliyetleri pilot çalışmada yerel tedarikçilerle netleştirilecektir.</p>
-    </div>
-  </section>
-
-  <!-- ─────────────── BÖLÜM 9: VİZYON (ŞEHİR ÖLÇEĞİ) ─────── -->
-  <section id="vision" aria-labelledby="vision-title">
-    <div class="container">
-<div class="section-head">
-        <div class="section-head-text">
-      <span class="section-eyebrow">Büyüme Vizyonu · Şehirler Odağı</span>
-      <h2 class="section-title" id="vision-title">Daireden Şehre Büyüyen Su Aklı</h2>
-      <p class="section-subtitle">Projemiz yalnızca bir ev projesi değil; daireden başlayıp ilçe arıtma tesislerine ve akıllı kente uzanan bir şehir vizyonudur.</p>
-        </div>
-        <div class="video-slot" data-video="vision"></div>
-      </div>
-
-      <div class="vision-zoom" id="vision-zoom" aria-hidden="true">
-        <div class="zoom-stage">
-          <div class="zoom-bubble" id="zoom-1">🏠</div>
-          <div class="zoom-label">1. Daire</div>
-        </div>
-        <div class="zoom-arrow">→</div>
-        <div class="zoom-stage">
-          <div class="zoom-bubble" id="zoom-2">🏢</div>
-          <div class="zoom-label">2. Bina</div>
-        </div>
-        <div class="zoom-arrow">→</div>
-        <div class="zoom-stage">
-          <div class="zoom-bubble" id="zoom-3">🏘️</div>
-          <div class="zoom-label">3. İlçe</div>
-        </div>
-        <div class="zoom-arrow">→</div>
-        <div class="zoom-stage">
-          <div class="zoom-bubble" id="zoom-4">🌆</div>
-          <div class="zoom-label">4. Şehir</div>
+          <span class="section-eyebrow">Mobil Uygulama</span>
+          <h2 class="section-title" id="app-title">Su faturanız artık bir sayı değil, bir hikâye.</h2>
+          <p class="section-subtitle"><strong>Su İzim</strong>, evinizin su ayak izini cebinize getirir: nerede, ne zaman, ne kadar su kullandığınızı gösterir, kaçakta uyarır ve kullandığınız suyun ne kadarının arıtılıp geri döndüğünü görünür kılar.</p>
         </div>
       </div>
-
-      <div class="vision-grid" id="vision-grid" aria-label="Vizyon adımları"></div>
-
-      <!-- Akıllı Şehir & Mahalle Su Kayıp Haritası (SCADA Paneli) -->
-      <div id="city-heatmap-container" style="margin-top:3.5rem;"></div>
-    </div>
-  </section>
-
-  <!-- ─────────────── BÖLÜM: YOL HARİTASI ────────────────── -->
-  <section id="roadmap" class="surface-mid" aria-labelledby="roadmap-title">
-    <div class="container">
-      <div class="section-head">
-        <div class="section-head-text">
-          <span class="section-eyebrow">Yol Haritası</span>
-          <h2 class="section-title" id="roadmap-title">Prototipten şehre</h2>
-          <p class="section-subtitle">Küçük başlayıp, ölçerek ve öğrenerek büyüyoruz.</p>
-        </div>
-        <div class="video-slot" data-video="roadmap"></div>
-      </div>
-      <ol class="roadmap" id="roadmap-list"></ol>
+      <div class="grid-4 app-grid" id="app-features" aria-label="Uygulama özellikleri"></div>
     </div>
   </section>
 
@@ -668,7 +504,6 @@
         "Su faturasını bir sayıdan bir hikâyeye, kaybolan suyu da bir kaynağa dönüştürüyoruz."
       </p>
 
-      <div class="video-slot video-slot-center" data-video="closing"></div>
       <div class="logo-row" id="closing-logos" style="justify-content:center; margin-top:2rem;"></div>
       <div class="closing-team-name">
         <img src="/assets/logos/hm-light.svg" alt="" aria-hidden="true">

@@ -27,7 +27,7 @@ Geliştirme sunucusu varsayılan olarak `http://localhost:5173` adresinde çalı
 
 ## 💡 Proje Özeti: DÖNGÜ & Su İzim
 
-**DÖNGÜ**, su sayacının yanına eklenen akış ve basınç sensörü (ESP32) ile dairede suyun nerede harcandığını yapay zekâ ile öğrenen, gizli kaçakları yakalayan ve duş/lavabodan çıkan az kirli gri suyu binada arıtarak tuvalet rezervuarlarında yeniden döngüye sokan bütünleşik bir akıllı şehir projesidir.
+**DÖNGÜ**, su sayacından sonra ana boruya bağlanan akış ve basınç sensörü (ESP32) ile dairede suyun nerede harcandığını yapay zekâ ile öğrenen, gizli kaçakları yakalayan ve duş/lavabodan çıkan az kirli gri suyu binada arıtarak tuvalet rezervuarlarında yeniden döngüye sokan bütünleşik bir akıllı şehir projesidir.
 
 ### Temel Mimari
 1. **Daire Ölçeği (Ölç & İmzala):** Tek noktadan saniyede 1 ölçüm. Musluk basınç dalgası analizi (**HydroSense** metodolojisi, %97,9 doğruluk). Tuvalet, duş, çamaşır ve mutfak ayrımı.
@@ -37,43 +37,11 @@ Geliştirme sunucusu varsayılan olarak `http://localhost:5173` adresinde çalı
 
 ---
 
-## 🎬 Videoları Ekleme
-
-Sitedeki bölümlerde toplam 15 video alanı var. Kapaktaki video, ekibin kendini ve projeyi anlattığı ana tanıtım videosudur. Video eklenene kadar yerinde
-"Video eklenecek" kartı ve çekim için **konuşma metni** görünür.
-
-1. Videoyu `public/videos/` klasörüne koyun (ör. `public/videos/problem.mp4`).
-2. `src/data/config.js` > `VIDEOS` içinde ilgili bölümün `src` alanını doldurun:
-   ```js
-   problem: { ..., src: "/videos/problem.mp4" },
-   ```
-   Dosya yerine bağlantı da verebilirsiniz:
-   - YouTube (liste dışı olabilir): `src: "https://youtu.be/XXXX"`
-   - Google Drive (bağlantıya sahip herkes görebilir): `src: "https://drive.google.com/file/d/XXXX/view"`
-3. Yayına çıkmadan önce `SHOW_VIDEO_SCRIPTS = false` yapın; konuşma metinleri gizlenir,
-   boş kalan alanlarda "Video yakında" yazar.
-
-> GitHub 100 MB'tan büyük dosyaları kabul etmez. Büyük videoları YouTube'a "liste dışı"
-> olarak yükleyip bağlantısını kullanmak en kolayı.
-
-| Anahtar | Bölüm | Anahtar | Bölüm |
-|---|---|---|---|
-| `intro` | Kapak (tüm ekip, tek tanıtım videosu) | `graywater` | İlçe/şehir arıtma |
-| `solution` | Çözüm (Ölç→Tanı→Uyar→Arıt) | `valuestream` | Değer akış haritası |
-| `measure` | Nasıl ölçüyoruz (3D giriş) | `ai-section` | Yapay zekâ katmanı |
-| `signatures` | Su imzası | `simulation` | Simülasyon |
-| `exceptions` | İstisnalar | `cost` | Maliyet & uygulanabilirlik |
-| `alerts` | Kaçak tespiti | `vision` | Evden şehre |
-| `app` | Su İzim uygulaması | `roadmap` | Yol haritası |
-| | | `closing` | Kapanış |
-
----
-
 ## 📁 Dosya Yapısı
 
 ```
 WaterAI/
-├── index.html              # Ana web sayfası (15 bölüm, semantik HTML, ARIA uyumlu)
+├── index.html              # Ana web sayfası (11 bölüm, semantik HTML, ARIA uyumlu)
 ├── vite.config.js          # Vite yapılandırması & chunk ayrımı
 ├── package.json
 ├── README.md
@@ -82,9 +50,8 @@ WaterAI/
 │   ├── data/
 │   │   └── config.js       # ⭐ TÜM içerik, takım, EPA, DSİ, tarife ve simülasyon verileri
 │   ├── sections/
-│   │   ├── video.js        # Bölüm videoları (dosya / YouTube / Vimeo / Drive)
-│   │   ├── extra.js        # Su İzim, Değer Akış Haritası, Maliyet, Yol Haritası
-│   │   ├── content.js      # İçerik render, su imzaları, 3 seviyeli alarm, arıtma hesaplayıcı
+│   │   ├── extra.js        # Su İzim, Değer Akış Haritası, Yol Haritası
+│   │   ├── content.js      # İçerik render, şehir haritası
 │   │   ├── hero.js         # Canvas akışkan dalga animasyonu
 │   │   ├── problem.js      # Chart.js kişi başı su kıtlığı grafiği
 │   │   └── simulation.js   # 24 saatlik interaktif debi ve algoritma simülasyonu
@@ -96,7 +63,6 @@ WaterAI/
 │       └── variables.css   # Renk ve tipografi değişkenleri
 └── public/
     ├── favicon.svg         # Su damlası vektör ikonu
-    ├── videos/             # ⭐ Bölüm videoları buraya
     └── assets/
         ├── logos/          # Wilo ve imece logo yer tutucuları
         └── team/           # Takım fotoğrafları yer tutucuları

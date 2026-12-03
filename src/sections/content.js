@@ -1,6 +1,7 @@
 /**
  * DÖNGÜ — İçerik render fonksiyonları — config.js'ten veri okur ve DOM'a yazar
  */
+import { APP_SUMMARY } from './appScreens.js';
 import { TEAM, LOGOS, PROJECT, WATER_DATA, TARIFF } from '../data/config.js';
 
 // ── LOGOLAR ────────────────────────────────────────────────────────────────
@@ -141,208 +142,6 @@ export function renderWhy() {
   });
 }
 
-// ── SU İMZALARI VE CİHAZ TANIMA (HYDROSENSE) ────────────────────────────────
-const SIGNATURE_ITEMS = [
-  {
-    icon: '🚽',
-    device: 'Tuvalet Rezervuarı',
-    flowType: 'Ani Yüksek Debi + Dolum',
-    desc: 'Kısa, yüksek debili sifon akışı ve ardından rezervuarın 40–60 saniyelik sabit dolma döngüsü.',
-  },
-  {
-    icon: '🚿',
-    device: 'Duş & Banyo',
-    flowType: 'Uzun & Sabit Sürekli Akış',
-    desc: '6–12 dakika kesintisiz, 7–9 L/dk stabil profil. Tipik sabah ve akşam tepe saatleri.',
-  },
-  {
-    icon: '🧺',
-    device: 'Çamaşır / Bulaşık',
-    flowType: 'Periyodik Darbeli Dolumlar',
-    desc: '15–20 dakika aralıklarla tekrarlayan 3–4 kademeli su alma döngüsü ve ventil vuruş basıncı.',
-  },
-  {
-    icon: '🚰',
-    device: 'Mutfak Musluğu',
-    flowType: 'Kısa & Sık Açma-Kapamalar',
-    desc: '10–45 saniyelik çoklu tetiklemeler, değişken debi seviyeleri ve sık vana kapatma vuruşu.',
-  }
-];
-
-export function renderSignatures() {
-  const container = document.getElementById('signatures-grid');
-  if (!container) return;
-  container.innerHTML = '';
-
-  SIGNATURE_ITEMS.forEach(s => {
-    const card = document.createElement('div');
-    card.className = 'card signature-card fade-up';
-    card.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
-        <span style="font-size:2rem;">${s.icon}</span>
-
-      </div>
-      <h4 style="margin-bottom:0.25rem;">${s.device}</h4>
-      <div style="font-size:0.78rem; font-weight:600; color:var(--teal); text-transform:uppercase; margin-bottom:0.5rem;">${s.flowType}</div>
-      <p style="font-size:0.88rem; color:var(--gray-300);">${s.desc}</p>
-    `;
-    container.appendChild(card);
-  });
-}
-
-// ── 3 SEVİYELİ UYARI KARTLARI ───────────────────────────────────────────────
-const ALERT_LEVELS = [
-  {
-    level: '🟢 1. Seviye: Bilgi',
-    border: 'rgba(46,158,107,0.4)',
-    bg: 'rgba(46,158,107,0.08)',
-    badge: 'Farkındalık & Koçluk',
-    title: 'Haftalık Su Ritmi Değişimi',
-    example: '"Bu hafta duş kullanımınız %20 arttı. Günlük ortalamanız 128 litreye ulaştı (Ulusal hedef: 120 L)."',
-    action: 'Davranışsal geri bildirim'
-  },
-  {
-    level: '🟡 2. Seviye: Uyarı',
-    border: 'rgba(237,174,73,0.4)',
-    bg: 'rgba(237,174,73,0.08)',
-    badge: 'Gizli Kaçak Tespiti',
-    title: 'Sıfırlanmayan Akış & Anomali',
-    example: '"Gece 03:00\'te bile akış sıfıra inmiyor (0,08 L/dk). Rezervuarda sızıntı tespit edildi. Ayda ~45 TL israf."',
-    action: 'Kullanıcıya bakım önerisi'
-  },
-  {
-    level: '🔴 3. Seviye: Acil',
-    border: 'rgba(209,73,91,0.5)',
-    bg: 'rgba(209,73,91,0.1)',
-    badge: 'Boru Patlağı / Unutulan Vana',
-    title: 'Yüksek Risk & Otomatik Koruma',
-    example: '"Tatil modundasınız ancak 40 dakikadır kesintisiz 12 L/dk akış var! Olası boru patlağı."',
-    action: 'İsteğe bağlı ana vana otomatik kesilir'
-  }
-];
-
-export function renderAlertLevels() {
-  const grid = document.getElementById('alert-levels-grid');
-  if (!grid) return;
-  grid.innerHTML = '';
-
-  ALERT_LEVELS.forEach(a => {
-    const card = document.createElement('div');
-    card.className = 'card fade-up';
-    card.style.border = `1px solid ${a.border}`;
-    card.style.background = a.bg;
-    card.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
-        <span style="font-weight:700; font-size:0.9rem;">${a.level}</span>
-        <span class="source-label">${a.badge}</span>
-      </div>
-      <h4 style="margin-bottom:0.5rem;">${a.title}</h4>
-      <p style="font-size:0.9rem; color:var(--white); font-style:italic; margin-bottom:1rem; background:rgba(0,0,0,0.2); padding:0.75rem; border-radius:var(--radius-sm);">${a.example}</p>
-      <div style="font-size:0.8rem; color:var(--gray-300); display:flex; align-items:center; gap:0.4rem;">
-        <span>⚡ Aksiyon:</span> <strong>${a.action}</strong>
-      </div>
-    `;
-    grid.appendChild(card);
-  });
-}
-
-// ── YZ KARTLARI ────────────────────────────────────────────────────────────
-const AI_ITEMS = [
-  {
-    badge: 'YZ-1 · Su İmzası',
-    title: 'Akış İmzası & Cihaz Tanıma',
-    simple: 'Tüm eve tek bir toplam tüketim yazar; hangi cihazın ne kadar harcadığı bilinemez.',
-    sunabzi: 'HydroSense metodolojisi: Musluk açıldığında oluşan basınç ve akış dalgasını analiz ederek tuvalet, duş, çamaşır veya lavaboyu %97,9 doğrulukla tanır.',
-    tech: 'Washington Üniversitesi HydroSense araştırmasına dayanan özellik çıkarımı. Basınç geçici rejimleri (transients) ve wavelet dönüşümü ile armatür tespiti. Etiketli veri ihtiyacını azaltan denetimsiz kümeleme (semi-supervised clustering).',
-  },
-  {
-    badge: 'YZ-2 · Evi Tanıma',
-    title: '2–4 Haftalık Öğrenme & İstisna Yönetimi',
-    simple: 'Tek bir sabit eşik kullanır. Gece çalışan, tatilde olan veya misafiri gelen evde sürekli yanlış alarm verir.',
-    sunabzi: 'Uygulama üzerinden mikro-doğrulamalarla evin 2-4 haftalık normal ritmini öğrenir. Vardiya, tatil veya temizlik günü gibi durumları anlar.',
-    tech: 'Bağlamsal zaman serisi baseline hesaplama. Kullanıcı bildirimleriyle Bayesian güncelleme; tatil modunda eşik anında sıfıra indirgenir, gece vardiyasında uyku periyodu otomatik kaydırılır.',
-  },
-  {
-    badge: 'YZ-3 · Arıtma Optimizasyonu',
-    title: 'İlçe Arıtma Tesisi Yük Tahmini',
-    simple: 'Arıtma tesisleri gelen atık suyu ancak tesise ulaştığında görür; pompalar ve havalandırma sabit programla çalışır.',
-    sunabzi: 'Dairelerden gelen anonim kullanım verisiyle tesise ne zaman ne kadar atık su geleceğini önceden tahmin eder. Wilo pompaları ve arıtma kademeleri bu yüke göre çalışır; geri kazanılan suyun dağıtımı talebe göre planlanır.',
-    tech: 'İlçe bazında toplulaştırılmış saatlik tüketim serileri üzerinde zaman serisi tahmini. Tahmin edilen giriş yükü ile pompa devir hızı ve havalandırma ayar noktaları önceden ayarlanır; park sulama ve sanayi talebi ile geri kazanılan su arzı eşleştirilir.',
-  },
-];
-
-export function renderAI() {
-  const grid = document.getElementById('ai-grid');
-  if (!grid) return;
-  grid.innerHTML = '';
-  AI_ITEMS.forEach(item => {
-    const card = document.createElement('div');
-    card.className = 'ai-card fade-up';
-    const techId = `tech-${item.badge.replace(/[^a-zA-Z0-9]/g, '')}`;
-    card.innerHTML = `
-      <div class="ai-badge">${item.badge}</div>
-      <h4>${item.title}</h4>
-      <div class="comparison-row">
-        <div class="comp-item old">
-          <span class="comp-label">Geleneksel</span>
-          <span>${item.simple}</span>
-        </div>
-        <div class="comp-item new">
-          <span class="comp-label">DÖNGÜ</span>
-          <span>${item.sunabzi}</span>
-        </div>
-      </div>
-      <button class="tech-toggle" aria-expanded="false" aria-controls="${techId}">
-        ⚙ Teknik detay & Literatür
-      </button>
-      <div class="tech-detail" id="${techId}" aria-hidden="true">
-        ${item.tech}
-      </div>`;
-
-    const btn = card.querySelector('.tech-toggle');
-    const detail = card.querySelector('.tech-detail');
-    btn.addEventListener('click', () => {
-      const open = detail.classList.toggle('open');
-      btn.setAttribute('aria-expanded', open);
-      detail.setAttribute('aria-hidden', !open);
-      btn.textContent = open ? '✕ Kapat' : '⚙ Teknik detay & Literatür';
-    });
-
-    grid.appendChild(card);
-  });
-}
-
-// ── İLÇE DÖNGÜ HESAPLAYICI ───────────────────────────────────────────────────
-export function initGraywaterCalculator() {
-  const pop = document.getElementById('calc-pop');
-  const rate = document.getElementById('calc-rate');
-  if (!pop || !rate) return;
-  const $ = id => document.getElementById(id);
-  const fmt = n => Math.round(n).toLocaleString('tr-TR');
-
-  function update() {
-    const people = parseInt(pop.value, 10);
-    const r = parseInt(rate.value, 10) / 100;
-    $('calc-pop-val').textContent = fmt(people);
-    $('calc-rate-val').textContent = `%${rate.value}`;
-
-    // Varsayım: kişi başı 130 L/gün kullanım; ~%90'ı atık su olarak tesise ulaşır
-    const wastePerPersonL = WATER_DATA.dailyLitersPerPerson * 0.9;
-    const returnedPerPersonL = wastePerPersonL * r;
-    const dailyM3 = (people * returnedPerPersonL) / 1000;
-    const monthlyM3 = dailyM3 * 30;
-    const pools = monthlyM3 / 2500; // olimpik havuz ≈ 2.500 m³
-
-    $('calc-month-m3').textContent = `${fmt(monthlyM3)} m³`;
-    $('calc-pools').textContent = `≈ ${fmt(pools)} olimpik havuz / ay`;
-    $('calc-person-l').textContent = `${returnedPerPersonL.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} L/gün`;
-    $('calc-day-m3').textContent = `İlçe toplamı: ${fmt(dailyM3)} m³/gün`;
-  }
-  pop.addEventListener('input', update);
-  rate.addEventListener('input', update);
-  update();
-}
-
 // ── SINIRLAR VE MAHREMİYET ──────────────────────────────────────────────────
 const LIMITS = [
   {
@@ -358,7 +157,7 @@ const LIMITS = [
   {
     icon: '📡',
     title: 'Mekanik ve Akıllı Sayaç Uyumu',
-    text: 'Türkiye genelinde mekanik sayaçlar yaygındır. DÖNGÜ sensör modülü boruyu kesmeden veya sayacı değiştirmeden, sayaç yanına takılan harici debi/basınç adaptörü ile çalışacak şekilde prototiplenmiştir.',
+    text: 'Türkiye genelinde mekanik sayaçlar yaygındır. DÖNGÜ sensörü sayaca takılmaz: sayaçtan sonra, ev tarafındaki ana boruya bağlanan ayrı bir akış ve basınç cihazı olarak tasarlanmıştır. Bu sayede sayacın markası ya da yaşı fark etmez.',
   },
   {
     icon: '⚡',
@@ -595,7 +394,9 @@ export function renderClosing() {
 }
 
 // ── TELEFON MOCKUP (SU İZİM UYGULAMASI) ─────────────────────────────────────
+
 export function renderPhoneMockup() {
+  const A = APP_SUMMARY, n = (v, d = 0) => v.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
   const screen = document.getElementById('phone-screen');
   if (!screen) return;
 
@@ -605,14 +406,14 @@ export function renderPhoneMockup() {
       <span style="font-size:0.6rem; color:var(--gray-300);">Canlı · Wi-Fi</span>
     </div>
     <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:0.4rem;">
-      <span style="font-size:0.75rem; font-weight:700;">Bugün: 98 L</span>
-      <span style="font-size:0.62rem; color:var(--green); font-weight:600;">✓ Hedefin altında (120 L)</span>
+      <span style="font-size:0.75rem; font-weight:700;">Bugün: ${A.perPerson} L/kişi</span>
+      <span style="font-size:0.62rem; color:var(--green); font-weight:600;">✓ Hedef 120 L</span>
     </div>
 
     <!-- Döngü Oranı Rozeti -->
     <div style="background:rgba(46,158,107,0.15); border:1px solid rgba(46,158,107,0.3); border-radius:8px; padding:0.4rem; margin-bottom:0.5rem; display:flex; justify-content:space-between; align-items:center;">
       <span style="font-size:0.65rem; color:var(--white);">🔄 Arıtılıp geri dönen</span>
-      <strong style="color:var(--green); font-size:0.85rem;">%15 · 13 L</strong>
+      <strong style="color:var(--green); font-size:0.85rem;">%15 · ${n(A.reuseDay)} L</strong>
     </div>
 
     <!-- Tüketim Dağılımı Mini Bar -->
@@ -621,7 +422,7 @@ export function renderPhoneMockup() {
         <span>🚿 Duş %42</span>
         <span>🚽 Tuvalet %28</span>
         <span>🚰 Mutfak %18</span>
-        <span>🧺 Diğer %12</span>
+        <span>🧺 Çamaşır %12</span>
       </div>
       <div style="display:flex; height:5px; border-radius:3px; overflow:hidden; background:rgba(255,255,255,0.1);">
         <div style="width:42%; background:var(--teal);"></div>
@@ -632,21 +433,21 @@ export function renderPhoneMockup() {
     </div>
 
     <div class="phone-stat-row">
-      <span class="phone-stat-label">Bu Ay Harcanan</span>
-      <span class="phone-stat-value">2,4 m³</span>
+      <span class="phone-stat-label">Ay Sonu Tahmini</span>
+      <span class="phone-stat-value">${n(A.monthM3, 1)} m³</span>
     </div>
     <div class="phone-stat-row">
-      <span class="phone-stat-label">Ay Sonu Tahmini</span>
-      <span class="phone-stat-value">240–280 TL</span>
+      <span class="phone-stat-label">Tahmini Fatura</span>
+      <span class="phone-stat-value">~${n(A.bill)} TL</span>
     </div>
 
     <!-- 3 Seviyeli Uyarı Kartı Önizlemesi -->
     <div class="phone-alert" style="background:rgba(237,174,73,0.12); border-color:rgba(237,174,73,0.35); color:var(--amber);">
-      <strong>🟡 Uyarı: Gece Kesintisiz Akış</strong>
-      03:00–04:30 arası kesintisiz 0,08 L/dk akış var. Klozet rezervuar sızıntısına benziyor. Tahmini kayıp: ~45 TL/ay.
+      <strong>🟡 Gizli kaçak şüphesi</strong>
+      0,08 L/dk akış hiç durmuyor. Önce klozeti, sonra muslukları ve duşu kontrol et. Fark edilmezse ~${n(A.leakMonthTL)} TL/ay.
     </div>
     <div style="font-size:0.58rem; color:var(--gray-500); margin-top:0.35rem; text-align:center;">
-      HydroSense algoritmaları ile armatür ayrımı aktif
+      Örnek hane: 3 kişi
     </div>
   `;
 

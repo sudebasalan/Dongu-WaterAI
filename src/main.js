@@ -10,15 +10,14 @@ import { initWaterChart } from './sections/problem.js';
 import { initSimulation } from './sections/simulation.js';
 import {
   renderLogos, renderProblemStats, renderWhy,
-  renderSignatures, renderAlertLevels, initGraywaterCalculator,
-  renderAI, renderVision, initCityHeatmap,
+  renderVision, initCityHeatmap,
   renderClosing, renderPhoneMockup,
 } from './sections/content.js';
+import { initAppStage } from './sections/appScreens.js';
 import { WaterMeterScene } from './three/scene.js';
-import { renderVideoSlots } from './sections/video.js';
 import {
   renderAppFeatures, initValueStream, renderWastes,
-  renderCost, renderRoadmap,
+  renderRoadmap,
 } from './sections/extra.js';
 
 // ── Render ─────────────────────────────────────────────────────────────────
@@ -26,10 +25,6 @@ renderLogos('hero-logos');
 renderLogos('closing-logos');
 renderProblemStats();
 renderWhy();
-renderSignatures();
-renderAlertLevels();
-initGraywaterCalculator();
-renderAI();
 renderVision();
 initCityHeatmap();
 renderClosing();
@@ -37,9 +32,7 @@ renderPhoneMockup();
 renderAppFeatures();
 initValueStream();
 renderWastes();
-renderCost();
 renderRoadmap();
-renderVideoSlots();
 
 // Her konu bölümünün sonuna takım imzası
 document.querySelectorAll('section').forEach(sec => {
@@ -99,10 +92,12 @@ if (threeCanvas) {
   }
 }
 
-// ── Scroll-driven 3D adımlar (6 Adım) ──────────────────────────────────────
+// ── Scroll-driven 3D adımlar (6 adım; 5. adımda telefonun içindeki 4 uygulama sayfası) ──────────────────────────────────────
 const solutionWrapper = document.getElementById('solution-wrapper');
 const steps = document.querySelectorAll('.solution-step');
-const TOTAL_STEPS = 6;
+const TOTAL_STEPS = 10;
+const APP_FIRST = 5, APP_LAST = 8;   // Evim, Analiz, Rapor, Döngü
+
 
 function getScrollStep() {
   if (!solutionWrapper) return 0;
@@ -114,11 +109,20 @@ function getScrollStep() {
   return Math.min(TOTAL_STEPS - 1, Math.floor((scrolled / totalHeight) * TOTAL_STEPS));
 }
 
+const setAppPage = initAppStage((page) => {
+  if (!solutionWrapper) return;
+  const total = solutionWrapper.offsetHeight - window.innerHeight;
+  const top = window.scrollY + solutionWrapper.getBoundingClientRect().top;
+  window.scrollTo({ top: top + ((APP_FIRST + page) / TOTAL_STEPS) * total + 15, behavior: 'instant' });
+});
+const showApp = (step) => setAppPage(step >= APP_FIRST && step <= APP_LAST ? step - APP_FIRST : null);
+
 let currentStep = -1;
 function updateStep() {
   const step = getScrollStep();
   if (step === currentStep) return;
   currentStep = step;
+  showApp(step);
 
   steps.forEach((s, i) => {
     s.classList.toggle('active', i === step);
@@ -196,27 +200,46 @@ function initPresentationMode() {
     { id: 'problem', title: 'Problem' },
     { id: 'why', title: 'Dört Temel Neden' },
     { id: 'bridge', title: 'Çözümümüz' },
+    { id: 'valuestream', title: 'Değer Akış Haritası' },
+    { id: 'vision', title: 'Evden Şehre' },
+    { id: 'roadmap', title: 'Yol Haritası' },
     { id: 'solution', title: 'Nasıl Ölçüyoruz?' },
     { id: 'solution', step: 0, title: '3D · 1/6 Su Akar' },
-    { id: 'solution', step: 1, title: '3D · 2/6 Sensör Dinler' },
+    { id: 'solution', step: 1, title: '3D · 2/6 Sensör Algılar' },
     { id: 'solution', step: 2, title: '3D · 3/6 Veri Yola Çıkar' },
     { id: 'solution', step: 3, title: '3D · 4/6 Su İmzası Çözülür' },
     { id: 'solution', step: 4, title: '3D · 5/6 Su İzim Uygulaması' },
-    { id: 'solution', step: 5, title: '3D · 6/6 Arıtma & Geri Dönüş' },
-    { id: 'signatures', title: 'Su İmzası & İstisnalar' },
-    { id: 'app', title: 'Su İzim Uygulaması' },
-    { id: 'graywater', title: 'İlçe Arıtma & Döngü' },
-    { id: 'valuestream', title: 'Değer Akış Haritası' },
-    { id: 'ai-section', title: 'Yapay Zekâ Katmanı' },
+    { id: 'solution', step: 5, title: 'Su İzim · Evim' },
+    { id: 'solution', step: 6, title: 'Su İzim · Analiz' },
+    { id: 'solution', step: 7, title: 'Su İzim · Rapor' },
+    { id: 'solution', step: 8, title: 'Su İzim · Döngü' },
+    { id: 'solution', step: 9, title: '3D · 6/6 Arıtma & Geri Dönüş' },
     { id: 'simulation', title: 'Canlı Simülasyon' },
-    { id: 'cost', title: 'Maliyet & Uygulanabilirlik' },
-    { id: 'vision', title: 'Evden Şehre' },
-    { id: 'roadmap', title: 'Yol Haritası' },
+    { id: 'app', title: 'Su İzim Uygulaması' },
     { id: 'closing', title: 'Kapanış' },
   ];
 
   let currentSlide = 0;
   let isPresentationActive = false;
+
+  // Tarayıcının yumuşak kaydırması, kare çizimi duraksadığında başlamayabiliyor;
+  // kaydırmayı kendimiz yapıyoruz ki slayt her zaman hedefte bitsin.
+  let scrollRun = 0;
+  function glideTo(getTop) {
+    const run = ++scrollRun, from = window.scrollY, t0 = performance.now(), ms = 600;
+    const frame = () => {
+      if (run !== scrollRun) return;
+      const p = Math.min(1, (performance.now() - t0) / ms);
+      const e = 1 - Math.pow(1 - p, 3);
+      window.scrollTo({ top: from + (getTop() - from) * e, behavior: 'instant' });
+      if (p < 1) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    // Kare çizimi gecikirse bile slayt yerine otursun
+    setTimeout(() => {
+      if (run === scrollRun) window.scrollTo({ top: getTop(), behavior: 'instant' });
+    }, ms + 60);
+  }
 
   function goToSlide(index) {
     if (index < 0) index = 0;
@@ -228,16 +251,17 @@ function initPresentationMode() {
       // 3D Deneyim adımı — solution-wrapper içinde hassas kaydırma yap
       const solutionWrap = document.getElementById('solution-wrapper');
       if (solutionWrap) {
-        const wrapRect = solutionWrap.getBoundingClientRect();
-        const wrapperTop = window.scrollY + wrapRect.top;
-        const totalHeight = solutionWrap.offsetHeight - window.innerHeight;
-        const targetScroll = wrapperTop + (s.step / TOTAL_STEPS) * totalHeight + 15;
-        window.scrollTo({ top: targetScroll, behavior: 'smooth' });
+        glideTo(() => {
+          const wrapperTop = window.scrollY + solutionWrap.getBoundingClientRect().top;
+          const totalHeight = solutionWrap.offsetHeight - window.innerHeight;
+          return wrapperTop + (s.step / TOTAL_STEPS) * totalHeight + 15;
+        });
 
         // Gecikmesiz 3D sahne güncellemesi
         currentStep = s.step;
         steps.forEach((el, i) => el.classList.toggle('active', i === s.step));
         if (threeScene) threeScene.setStep(s.step);
+        showApp(s.step);
 
         if (s.step === 4) {
           const mockup = document.getElementById('phone-mockup');
@@ -252,7 +276,7 @@ function initPresentationMode() {
       // Normal sayfa bölümü
       const el = document.getElementById(s.id);
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        glideTo(() => window.scrollY + el.getBoundingClientRect().top);
       }
     }
 

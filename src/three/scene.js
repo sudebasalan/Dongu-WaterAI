@@ -6,6 +6,18 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
+// Su soldan sağa akar: sayaç önce, DÖNGÜ sensörü ondan sonra (ev tarafı)
+const METER_X = -0.72;
+const SENSOR_X = 0.74;
+
+// 4. adımda sırayla gösterilen örnekler (değerler simülasyondaki tipik kullanımlarla aynı)
+const AI_EXAMPLES = [
+  { icon: '🚿', name: 'Duş', vals: ['9 L/dk', '6 dk', '1,2 sn'] },
+  { icon: '🚽', name: 'Tuvalet', vals: ['6,5 L/dk', '55 sn', '4 sn'] },
+  { icon: '🧺', name: 'Çamaşır', vals: ['11,5 L/dk', '96 sn', '0,1 sn'] },
+  { icon: '🍽️', name: 'Mutfak', vals: ['5,5 L/dk', '84 sn', '0,7 sn'] },
+];
+
 // ── Yardımcı: lerp fonksiyonu ──────────────────────────────────────────────
 function lerp(a, b, t) { return a + (b - a) * t; }
 
@@ -164,133 +176,143 @@ export class WaterMeterScene {
     this.scene.add(this.ledPointLight);
   }
 
-  // ── Su Sayacı ──────────────────────────────────────────────────────────────
+  // ── Su Sayacı (Türkiye'de yaygın mekanik tip: pirinç gövde, yukarı bakan kadran, kapak) ──
   _buildMeter() {
     this.meterGroup = new THREE.Group();
+    const add = (geo, mat, x, y, z, parent = this.meterGroup) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+      parent.add(m); return m;
+    };
+    const brass = new THREE.MeshStandardMaterial({ color: 0xC6903A, metalness: 0.85, roughness: 0.3, envMapIntensity: 0.8 });
+    const bluePlastic = new THREE.MeshStandardMaterial({ color: 0x1d5fae, metalness: 0.05, roughness: 0.45 });
+    const pipeMat = new THREE.MeshStandardMaterial({ color: 0x4f93dd, metalness: 0.3, roughness: 0.2, transparent: true, opacity: 0.5, depthWrite: false });
 
-    const bodyMat = new THREE.MeshStandardMaterial({
-      color: 0xC6903A, metalness: 0.85, roughness: 0.25, envMapIntensity: 0.8,
+    // Evin ana borusu: şeffaf, içinde akan su görünür
+    const pipe = add(new THREE.CylinderGeometry(0.12, 0.12, 3.7, 24, 1, true), pipeMat, 0, 0, 0);
+    pipe.rotation.z = Math.PI / 2; pipe.castShadow = false;
+
+    // Sayaç gövdesi
+    const g = this.waterMeter = new THREE.Group();
+    g.position.x = METER_X;
+    this.meterGroup.add(g);
+    add(new THREE.CylinderGeometry(0.42, 0.3, 0.2, 40), brass, 0, -0.13, 0, g);
+    add(new THREE.CylinderGeometry(0.42, 0.42, 0.2, 40), brass, 0, 0.07, 0, g);
+    add(new THREE.CylinderGeometry(0.45, 0.45, 0.07, 40), brass, 0, 0.19, 0, g);
+    // Boru bağlantı rekorları
+    [-1, 1].forEach(d => {
+      const neck = add(new THREE.CylinderGeometry(0.15, 0.15, 0.24, 24), brass, d * 0.47, 0, 0, g); neck.rotation.z = Math.PI / 2;
+      const nut = add(new THREE.CylinderGeometry(0.19, 0.19, 0.12, 6), brass, d * 0.58, 0, 0, g); nut.rotation.z = Math.PI / 2;
     });
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 1.3, 32), bodyMat);
-    body.castShadow = true;
-    body.receiveShadow = true;
-    this.meterGroup.add(body);
+    // Mavi kadran yuvası + kadran yüzü
+    add(new THREE.CylinderGeometry(0.4, 0.42, 0.16, 40), bluePlastic, 0, 0.3, 0, g);
+    const face = new THREE.Mesh(new THREE.CircleGeometry(0.35, 48), new THREE.MeshStandardMaterial({ map: this._dialTexture(), roughness: 0.7 }));
+    face.rotation.x = -Math.PI / 2; face.position.y = 0.385; g.add(face);
+    const rim = add(new THREE.TorusGeometry(0.37, 0.025, 10, 48), bluePlastic, 0, 0.385, 0, g); rim.rotation.x = Math.PI / 2;
+    // Kırmızı ibre: su aktıkça döner
+    this.needle = new THREE.Group();
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.01, 0.13), new THREE.MeshStandardMaterial({ color: 0xDD2222, emissive: 0x880000, emissiveIntensity: 0.3 }));
+    hand.position.z = -0.045; this.needle.add(hand);
+    this.needle.position.set(0, 0.395, 0.14); g.add(this.needle);
+    // Açık duran kapak
+    const lid = new THREE.Group(); lid.position.set(0, 0.39, -0.39); lid.rotation.x = -1.15; g.add(lid);
+    add(new THREE.CylinderGeometry(0.38, 0.38, 0.03, 40), bluePlastic, 0, 0, 0.38, lid).rotation.x = 0;
 
-    const capMat = new THREE.MeshStandardMaterial({ color: 0xA07020, metalness: 0.9, roughness: 0.2 });
-    [-0.65, 0.65].forEach(y => {
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.06, 32), capMat);
-      cap.position.y = y;
-      this.meterGroup.add(cap);
-    });
-
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x777777, metalness: 0.95, roughness: 0.15 });
-    const frameRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 10, 48), frameMat);
-    frameRing.rotation.x = Math.PI / 2;
-    frameRing.position.y = 0.66;
-    this.meterGroup.add(frameRing);
-
-    const glassMat = new THREE.MeshStandardMaterial({
-      color: 0x88ddee, metalness: 0.0, roughness: 0.0, transparent: true, opacity: 0.45, side: THREE.DoubleSide,
-    });
-    const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.41, 0.03, 32), glassMat);
-    glass.position.y = 0.68;
-    this.meterGroup.add(glass);
-
-    const digitMat = new THREE.MeshStandardMaterial({ color: 0x101010, roughness: 0.9 });
-    const digitBgMat = new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.95 });
-    const bgBar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.11, 0.01), digitBgMat);
-    bgBar.position.set(0, 0.675, 0.41);
-    this.meterGroup.add(bgBar);
-    this.digits = [];
-    for (let i = 0; i < 5; i++) {
-      const d = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.085, 0.015), digitMat.clone());
-      d.position.set(-0.16 + i * 0.08, 0.675, 0.42);
-      this.meterGroup.add(d);
-      this.digits.push(d);
-    }
-
-    const needleMat = new THREE.MeshStandardMaterial({ color: 0xDD2222, emissive: 0x880000, emissiveIntensity: 0.3 });
-    this.needle = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.3, 0.015), needleMat);
-    this.needle.position.set(0, 0.72, 0.42);
-    this.needle.geometry.translate(0, 0.1, 0);
-    this.meterGroup.add(this.needle);
-
-    const pipeMat = new THREE.MeshStandardMaterial({ color: 0x2255AA, metalness: 0.75, roughness: 0.3 });
-    this.pipeL = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.5, 20), pipeMat);
-    this.pipeL.rotation.z = Math.PI / 2;
-    this.pipeL.position.set(-1.1, 0, 0);
-    this.pipeL.castShadow = true;
-    this.meterGroup.add(this.pipeL);
-    this.pipeR = this.pipeL.clone();
-    this.pipeR.position.set(1.1, 0, 0);
-    this.meterGroup.add(this.pipeR);
-
-    const nipleMat = new THREE.MeshStandardMaterial({ color: 0xC6903A, metalness: 0.9, roughness: 0.2 });
-    [-0.52, 0.52].forEach(x => {
-      const n = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.14, 20), nipleMat);
-      n.rotation.z = Math.PI / 2;
-      n.position.set(x, 0, 0);
-      this.meterGroup.add(n);
-    });
-
+    // Vurgu halkası: adıma göre sayacı ya da sensörü çevreler
     this.meterHighlight = new THREE.Mesh(
-      new THREE.TorusGeometry(0.72, 0.025, 8, 64),
+      new THREE.TorusGeometry(0.72, 0.02, 8, 64),
       new THREE.MeshStandardMaterial({
         color: 0x0FA3B1, emissive: 0x0FA3B1, emissiveIntensity: 2,
         transparent: true, opacity: 0,
       })
     );
     this.meterHighlight.rotation.x = Math.PI / 2;
+    this.meterHighlight.position.y = -0.22;
+    this.meterGroup.add(this.meterHighlight);
 
     this.meterGroup.position.y = -0.1;
     this.scene.add(this.meterGroup);
-    this.scene.add(this.meterHighlight);
-    this.meterHighlight.position.y = -0.1;
   }
 
-  // ── Sensör Modülü ──────────────────────────────────────────────────────────
-  _buildSensor() {
-    this.sensorGroup = new THREE.Group();
+  _canvasTexture(w, h, draw) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    draw(c.getContext('2d'));
+    const tx = new THREE.CanvasTexture(c);
+    tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+    return tx;
+  }
 
-    const boardMat = new THREE.MeshStandardMaterial({ color: 0x1a4a1a, metalness: 0.3, roughness: 0.75 });
-    const board = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.055, 0.38), boardMat);
-    board.castShadow = true;
-    this.sensorGroup.add(board);
-
-    const chipMat = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.4, roughness: 0.6 });
-    const chip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.045, 0.14), chipMat);
-    chip.position.set(-0.05, 0.05, 0);
-    this.sensorGroup.add(chip);
-
-    const chipLabel = new THREE.Mesh(
-      new THREE.BoxGeometry(0.12, 0.002, 0.07),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 })
-    );
-    chipLabel.position.set(-0.05, 0.075, 0);
-    this.sensorGroup.add(chipLabel);
-
-    const ledMat = new THREE.MeshStandardMaterial({
-      color: 0x00ff88, emissive: 0x00ff88, emissiveIntensity: 3,
-      transparent: true, opacity: 0.95,
+  _dialTexture() {
+    return this._canvasTexture(512, 512, (x) => {
+      x.fillStyle = '#f7f8f6'; x.fillRect(0, 0, 512, 512);
+      x.strokeStyle = '#223'; x.lineWidth = 4;
+      // m³ sayacı
+      x.font = 'bold 78px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      [...'00147'].forEach((d, i) => {
+        const cx = 104 + i * 66;
+        x.fillStyle = '#14181d'; x.fillRect(cx - 30, 130, 60, 92);
+        x.fillStyle = '#fff'; x.fillText(d, cx, 179);
+      });
+      x.fillStyle = '#14181d'; x.font = 'bold 46px Arial'; x.fillText('m³', 440, 180);
+      // Alt ibre kadranı
+      x.beginPath(); x.arc(256, 358, 92, 0, Math.PI * 2); x.stroke();
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+        x.beginPath(); x.moveTo(256 + Math.cos(a) * 78, 358 + Math.sin(a) * 78); x.lineTo(256 + Math.cos(a) * 92, 358 + Math.sin(a) * 92); x.stroke();
+      }
     });
-    this.led = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), ledMat);
-    this.led.position.set(0.2, 0.065, 0.12);
-    this.sensorGroup.add(this.led);
+  }
 
-    this.ledPointLight.position.set(0.2, 0.3, 0.12);
+  // ── DÖNGÜ Sensörü: sayaçtan ayrı, sayaçtan sonra (ev tarafında) boruya bağlı ──
+  _buildSensor() {
+    const g = this.sensorGroup = new THREE.Group();
+    const add = (geo, mat, x, y, z) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z); m.castShadow = true; g.add(m); return m;
+    };
+    const steel = new THREE.MeshStandardMaterial({ color: 0xc9d2da, metalness: 0.9, roughness: 0.25 });
+    const shell = new THREE.MeshStandardMaterial({ color: 0xeef4f7, metalness: 0.05, roughness: 0.4 });
+    const teal = new THREE.MeshStandardMaterial({ color: 0x0FA3B1, emissive: 0x0FA3B1, emissiveIntensity: 0.35, roughness: 0.4 });
 
-    const antMat = new THREE.MeshStandardMaterial({ color: 0xbbbbbb, metalness: 0.85, roughness: 0.2 });
-    const antBase = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 8), antMat);
-    antBase.position.set(0.22, 0.2, -0.14);
-    this.sensorGroup.add(antBase);
-    const antTop = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), antMat);
-    antTop.position.set(0.22, 0.345, -0.14);
-    this.sensorGroup.add(antTop);
+    // Boruya bağlantı somunları
+    [-1, 1].forEach(d => {
+      const nut = add(new THREE.CylinderGeometry(0.18, 0.18, 0.12, 6), steel, d * 0.41, 0, 0); nut.rotation.z = Math.PI / 2;
+    });
+    // Gövde
+    add(new THREE.BoxGeometry(0.7, 0.42, 0.46), shell, 0, 0.02, 0);
+    add(new THREE.BoxGeometry(0.71, 0.035, 0.47), teal, 0, 0.215, 0);
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.24), new THREE.MeshBasicMaterial({
+      transparent: true, toneMapped: false,
+      map: this._canvasTexture(600, 240, (x) => {
+        x.fillStyle = '#0D3461'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.font = '800 118px Inter, Arial'; x.fillText('DÖNGÜ', 300, 92);
+        x.fillStyle = '#0b7f8b'; x.font = '600 50px Inter, Arial'; x.fillText('akış + basınç', 300, 190);
+      }),
+    }));
+    label.position.set(0, 0.0, 0.233); g.add(label);
 
-    this.sensorGroup.position.set(0, 0.5, 0.52);
-    this.sensorGroup.rotation.x = -0.1;
-    this.sensorGroup.visible = false;
-    this.scene.add(this.sensorGroup);
+    // Şeffaf kapak altında devre kartı ve işlemci
+    const board = add(new THREE.BoxGeometry(0.58, 0.03, 0.36), new THREE.MeshStandardMaterial({ color: 0x1f7a3a, metalness: 0.2, roughness: 0.6 }), 0, 0.25, 0);
+    board.receiveShadow = true;
+    add(new THREE.BoxGeometry(0.18, 0.04, 0.14), new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.4, roughness: 0.5 }), -0.08, 0.285, 0);
+    const cover = add(new THREE.BoxGeometry(0.68, 0.14, 0.44), new THREE.MeshStandardMaterial({ color: 0xbfefff, roughness: 0.05, transparent: true, opacity: 0.22, depthWrite: false }), 0, 0.302, 0);
+    cover.castShadow = false;
+
+    this.led = add(new THREE.SphereGeometry(0.03, 12, 12), new THREE.MeshStandardMaterial({
+      color: 0x00ff88, emissive: 0x00ff88, emissiveIntensity: 3, transparent: true, opacity: 0.95,
+    }), 0.18, 0.29, 0.1);
+    this.led.castShadow = false;
+
+    // Anten
+    add(new THREE.CylinderGeometry(0.014, 0.014, 0.36, 10), steel, 0.27, 0.55, -0.15);
+    add(new THREE.SphereGeometry(0.024, 10, 10), steel, 0.27, 0.74, -0.15);
+
+    this.ledPointLight.position.set(0.18, 0.5, 0.2);
+    g.add(this.ledPointLight);
+
+    g.position.set(SENSOR_X, 0, 0);
+    g.visible = false;
+    this.meterGroup.add(g);
   }
 
   // ── Su Parçacıkları ────────────────────────────────────────────────────────
@@ -333,7 +355,7 @@ export class WaterMeterScene {
       this.wifiRings.push(ring);
       this.wifiGroup.add(ring);
     }
-    this.wifiGroup.position.set(0.22, 0.85, -0.02);
+    this.wifiGroup.position.set(SENSOR_X + 0.27, 0.68, -0.15); // anten ucu
     this.wifiGroup.visible = false;
     this.scene.add(this.wifiGroup);
   }
@@ -418,73 +440,114 @@ export class WaterMeterScene {
     this.scene.add(this.phoneGroup);
   }
 
-  // ── Sinir Ağı ─────────────────────────────────────────────────────────────
+  // ── Yapay zekâ: sensörün ölçtükleri → ağ → tanınan eşya (temsili) ─────────
   _buildNeuralNet() {
-    this.neuralGroup = new THREE.Group();
-    this.neuralNodes = [];
-    this.neuralLines = [];
-    this.deviceIcons = [];
+    const g = this.neuralGroup = new THREE.Group();
+    this.aiIdx = -1; this.aiFade = 0;
+    const X = [-0.78, 0, 0.78], rows = [3, 5, 4], gap = [0.62, 0.44, 0.56];
+    const yOf = (li, i) => ((rows[li] - 1) / 2 - i) * gap[li];
 
-    const nodeMat = () => new THREE.MeshStandardMaterial({
-      color: 0x0FA3B1, emissive: 0x0FA3B1, emissiveIntensity: 0.4,
-      transparent: true, opacity: 0,
+    // Yazılı kart: draw() ile içeriği değişir
+    const card = (w, h, x, y, draw) => {
+      const cv = document.createElement('canvas'); cv.width = Math.round(w * 400); cv.height = Math.round(h * 400);
+      const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, toneMapped: false, fog: false, depthWrite: false }));
+      m.position.set(x, y, 0.05); g.add(m);
+      const paint = (...a) => { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); draw(c, cv.width, cv.height, ...a); map.needsUpdate = true; };
+      return { m, paint };
+    };
+    const box = (c, w, h, fill, stroke) => {
+      c.beginPath(); c.roundRect(6, 6, w - 12, h - 12, 30); c.fillStyle = fill; c.fill();
+      c.lineWidth = 6; c.strokeStyle = stroke; c.stroke();
+    };
+    const F = (px, wt = 700) => `${wt} ${px}px Inter, "Segoe UI", Arial, "Segoe UI Emoji", sans-serif`;
+
+    this.aiCards = [];
+    const heading = (t, x) => {
+      const k = card(1.25, 0.2, x, 1.32, (c, w, h) => { c.font = F(44); c.fillStyle = '#3DC8D6'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, w / 2, h / 2); });
+      k.paint(); this.aiCards.push(k);
+    };
+    heading('Sensör ölçer', -1.72); heading('Yapay zekâ', 0); heading('Eşyayı tanır', 1.72);
+
+    this.aiInputs = ['Akış', 'Süre', 'Vana kapanışı'].map((name, i) => {
+      const k = card(1.15, 0.46, -1.72, yOf(0, i), (c, w, h, val) => {
+        box(c, w, h, '#0d3461', 'rgba(61,200,214,0.55)');
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = F(38, 600); c.fillStyle = '#A8C0CF'; c.fillText(name, w / 2, 58);
+        c.font = F(58, 800); c.fillStyle = '#fff'; c.fillText(val, w / 2, 124);
+      });
+      this.aiCards.push(k); return k;
+    });
+    this.aiOutputs = AI_EXAMPLES.map((e, i) => {
+      const k = card(1.15, 0.42, 1.72, yOf(2, i), (c, w, h, on) => {
+        box(c, w, h, on ? '#1f8a5b' : '#0b2744', on ? '#7dffc4' : 'rgba(168,192,207,0.3)');
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = F(50, 800); c.fillStyle = on ? '#fff' : '#8fa9ba';
+        c.fillText(`${e.icon} ${e.name}${on ? ' ✓' : ''}`, w / 2, h / 2 + 3);
+      });
+      this.aiCards.push(k); return k;
     });
 
-    const layers = [
-      { count: 3, x: -1.0 },
-      { count: 5, x: 0 },
-      { count: 3, x: 1.0 },
-    ];
-    const positions = [];
+    // Düğümler ve bağlantılar
+    const pos = rows.map((n, li) => Array.from({ length: n }, (_, i) => new THREE.Vector3(X[li], yOf(li, i), 0)));
+    this.aiNodes = pos.map(col => col.map(v => {
+      const n = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 16), new THREE.MeshBasicMaterial({ color: 0x3DC8D6, transparent: true, opacity: 0, toneMapped: false, fog: false }));
+      n.position.copy(v); g.add(n); return n;
+    }));
+    this.aiLines = [];
+    const link = (a, b, out) => {
+      const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({ color: 0x3DC8D6, transparent: true, opacity: 0, fog: false }));
+      l.userData.out = out; g.add(l); this.aiLines.push(l);
+    };
+    pos[0].forEach(a => { link(new THREE.Vector3(-1.14, a.y, 0), a, -1); pos[1].forEach(b => link(a, b, -1)); });
+    pos[1].forEach(a => pos[2].forEach((b, o) => link(a, b, o)));
+    pos[2].forEach((a, o) => link(a, new THREE.Vector3(1.14, a.y, 0), o));
 
-    layers.forEach((layer, li) => {
-      for (let i = 0; i < layer.count; i++) {
-        const y = (i - (layer.count - 1) / 2) * 0.42;
-        const node = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 12), nodeMat());
-        node.position.set(layer.x, y, 0);
-        this.neuralGroup.add(node);
-        this.neuralNodes.push(node);
-        positions.push({ x: layer.x, y, li });
-      }
+    // Soldan sağa ilerleyen sinyaller
+    this.aiPos = pos;
+    this.aiPulses = Array.from({ length: 9 }, (_, i) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, toneMapped: false, fog: false }));
+      m.userData = { from: i % 3, mid: (i * 2) % 5, off: (i % 3) * 0.06 + Math.floor(i / 3) * 0.14 };
+      m.position.z = 0.02; g.add(m); return m;
     });
 
-    const lineMat = new THREE.LineBasicMaterial({
-      color: 0x0FA3B1, transparent: true, opacity: 0,
-    });
-    for (let a = 0; a < positions.length; a++) {
-      for (let b = 0; b < positions.length; b++) {
-        if (positions[b].li === positions[a].li + 1) {
-          const pts = [
-            new THREE.Vector3(positions[a].x, positions[a].y, 0),
-            new THREE.Vector3(positions[b].x, positions[b].y, 0),
-          ];
-          const line = new THREE.Line(
-            new THREE.BufferGeometry().setFromPoints(pts),
-            lineMat.clone()
-          );
-          this.neuralGroup.add(line);
-          this.neuralLines.push(line);
-        }
-      }
+    g.position.y = 0.05;
+    g.visible = false;
+    this.scene.add(g);
+  }
+
+  _updateNeuralNet(t) {
+    if (!this.neuralGroup.visible) { this.aiFade = 0; return; }
+    this.aiFade = lerp(this.aiFade, 1, 0.06);
+    // Her 3,6 saniyede bir yeni kullanım: önce ölçüm, sonra tanıma
+    const CYCLE = 3.6, k = Math.floor(t / CYCLE) % AI_EXAMPLES.length, u = (t % CYCLE) / CYCLE;
+    const known = u > 0.42;
+    const sig = k * 2 + (known ? 1 : 0);
+    if (sig !== this.aiIdx) {
+      this.aiIdx = sig;
+      this.aiInputs.forEach((c, i) => c.paint(AI_EXAMPLES[k].vals[i]));
+      this.aiOutputs.forEach((c, i) => c.paint(known && i === k));
     }
-
-    const deviceColors = [0x0FA3B1, 0x2E9E6B, 0xEDAE49];
-    positions.filter(p => p.li === 2).forEach((p, i) => {
-      const label = new THREE.Mesh(
-        new THREE.SphereGeometry(0.11, 12, 12),
-        new THREE.MeshStandardMaterial({
-          color: deviceColors[i], emissive: deviceColors[i], emissiveIntensity: 0.3,
-          transparent: true, opacity: 0,
-        })
-      );
-      label.position.set(p.x + 0.4, p.y, 0);
-      this.neuralGroup.add(label);
-      this.deviceIcons.push(label);
+    const f = this.aiFade;
+    this.aiCards.forEach(c => { c.m.material.opacity = f; });
+    this.aiOutputs.forEach((c, i) => c.m.scale.setScalar(lerp(c.m.scale.x, known && i === k ? 1.1 : 1, 0.12)));
+    this.aiNodes.forEach((col, li) => col.forEach((n, i) => {
+      const on = li === 2 ? known && i === k : u > li * 0.14;
+      n.material.opacity = f * (on ? 1 : 0.45);
+      n.material.color.setHex(li === 2 && on ? 0x7dffc4 : 0x3DC8D6);
+    }));
+    this.aiLines.forEach(l => {
+      const on = known && l.userData.out === k;
+      l.material.opacity = f * (on ? 0.95 : 0.22);
+      l.material.color.setHex(on ? 0x7dffc4 : 0x3DC8D6);
     });
-
-    this.neuralGroup.scale.set(1.1, 1.1, 1.1);
-    this.neuralGroup.visible = false;
-    this.scene.add(this.neuralGroup);
+    this.aiPulses.forEach(m => {
+      const p = (u - m.userData.off) / 0.3;
+      if (p <= 0 || p >= 1) { m.material.opacity = 0; return; }
+      const a = this.aiPos[0][m.userData.from], b = this.aiPos[1][m.userData.mid], c = this.aiPos[2][k];
+      if (p < 0.5) m.position.lerpVectors(a, b, p * 2); else m.position.lerpVectors(b, c, p * 2 - 1);
+      m.material.opacity = f;
+    });
   }
 
   // ── Ev → İlçe/Şehir Arıtma Tesisi → Şehre Geri Dönüş (Wilo pompalı) ─────
@@ -656,13 +719,13 @@ export class WaterMeterScene {
     const floorMat = new THREE.MeshStandardMaterial({
       color: 0x060f1a, metalness: 0.3, roughness: 0.8,
     });
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), floorMat);
+    const floor = this.floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -1.5;
     floor.receiveShadow = true;
     this.scene.add(floor);
 
-    const gridHelper = new THREE.GridHelper(20, 20, 0x0FA3B1, 0x0a2a3a);
+    const gridHelper = this.grid = new THREE.GridHelper(20, 20, 0x0FA3B1, 0x0a2a3a);
     gridHelper.position.y = -1.49;
     gridHelper.material.transparent = true;
     gridHelper.material.opacity = 0.2;
@@ -697,15 +760,15 @@ export class WaterMeterScene {
 
     switch (step) {
       case 0:
-        this.targetCameraPos.set(2.5, 0.5, 5.5);
-        this.targetLookAt.set(0, -0.1, 0);
+        this.targetCameraPos.set(0.9, 2.0, 4.9);
+        this.targetLookAt.set(-0.15, 0, 0);
         this.flowSpeed = 0.45;
         this._setMeterHighlight(0.4);
         break;
 
       case 1:
-        this.targetCameraPos.set(0.3, 1.0, 3.5);
-        this.targetLookAt.set(0, 0.5, 0.5);
+        this.targetCameraPos.set(0.9, 1.6, 4.1);
+        this.targetLookAt.set(0.1, 0.1, 0);
         this.flowSpeed = 0.3;
         this.sensorGroup.visible = true;
         this._setMeterHighlight(0.7);
@@ -722,9 +785,10 @@ export class WaterMeterScene {
         break;
 
       case 3:
-        this.targetCameraPos.set(0, 0.5, 6);
-        this.targetLookAt.set(0, 0.1, 0);
+        this.targetCameraPos.set(0, 0.25, 6.9);
+        this.targetLookAt.set(0, 0.15, 0);
         this.flowSpeed = 0.2;
+        this.meterGroup.visible = false; // sayaç, ağın önüne geçmesin
         this.neuralGroup.visible = true;
         this._setMeterHighlight(0.1);
         break;
@@ -740,7 +804,16 @@ export class WaterMeterScene {
         this._setMeterHighlight(0.2);
         break;
 
-      case 5:
+      // Telefonun içi: kamera ekrana dalar, üstünde Su İzim sayfaları açılır (appScreens.js)
+      case 5: case 6: case 7: case 8:
+        this.targetCameraPos.set(2.2 - Math.sin(0.4) * 0.62, 0.02, Math.cos(0.4) * 0.62);
+        this.targetLookAt.set(2.2, 0, 0);
+        this.flowSpeed = 0.3;
+        this.phoneGroup.visible = true;
+        this._setMeterHighlight(0);
+        break;
+
+      case 9:
         // Ev → ilçe tesisi → şehir: sayaç gizlenir, tüm akış kadraja sığar
         this.targetCameraPos.set(0, 1.6, 9);
         this.targetLookAt.set(0, -0.1, 0);
@@ -750,10 +823,14 @@ export class WaterMeterScene {
         this._setMeterHighlight(0.1);
         break;
     }
+    this.particleGroup.visible = this.meterGroup.visible;
+    this.floor.visible = this.grid.visible = step !== 3; // şema sade zeminde dursun
   }
 
   _setMeterHighlight(opacity) {
-    if (this.meterHighlight) this.meterHighlight.material.opacity = opacity;
+    if (!this.meterHighlight) return;
+    this.meterHighlight.material.opacity = opacity;
+    this.meterHighlight.position.x = this.sensorGroup.visible ? SENSOR_X : METER_X;
   }
 
   // ── Render Döngüsü ─────────────────────────────────────────────────────────
@@ -781,7 +858,8 @@ export class WaterMeterScene {
     dynamicTargetPos.z += (Math.cos(this.userOrbit.y) - 1) * 2.2;
     dynamicTargetPos.y += this.userOrbit.x * 1.8;
     // Dar/dikey ekranda nesneler kadraja sığsın diye kamerayı geri çek
-    if (this.distScale !== 1) {
+    const inPhone = this.currentStep >= 5 && this.currentStep <= 8;
+    if (this.distScale !== 1 && !inPhone) {
       dynamicTargetPos.sub(this.targetLookAt).multiplyScalar(this.distScale).add(this.targetLookAt);
     }
 
@@ -796,21 +874,15 @@ export class WaterMeterScene {
 
     // İbre dönüşü
     if (this.needle) {
-      this.needle.rotation.z = -this.flowSpeed * t * 2;
+      this.needle.rotation.y = -this.flowSpeed * t * 2;
     }
 
     // Su parçacıkları
     this.particles.forEach(p => {
       p.userData.t = (p.userData.t + this.flowSpeed * DT) % 1;
       const pt = p.userData.t;
-      if (pt < 0.45) {
-        p.position.set(-1.6 + pt * (1.6 / 0.45), -0.1 + p.userData.yOff, p.userData.radOff);
-      } else if (pt < 0.55) {
-        p.position.set((pt - 0.5) * 2, -0.1 + p.userData.yOff, p.userData.radOff);
-      } else {
-        p.position.set((pt - 0.55) * (1.6 / 0.45), -0.1 + p.userData.yOff, p.userData.radOff);
-      }
-      const inPipe = pt < 0.1 || pt > 0.9;
+      p.position.set(-1.85 + pt * 3.7, -0.1 + p.userData.yOff, p.userData.radOff);
+      const inPipe = pt < 0.06 || pt > 0.94;
       p.material.opacity = inPipe ? 0.3 : 0.75;
     });
 
@@ -839,7 +911,7 @@ export class WaterMeterScene {
       const phonePos = this.phoneGroup.visible
         ? new THREE.Vector3(2.2, 0.3, 0)
         : new THREE.Vector3(3, 0.5, 0);
-      const sensorPos = new THREE.Vector3(0.22, 0.85, 0.52);
+      const sensorPos = new THREE.Vector3(SENSOR_X + 0.27, 0.68, -0.15);
 
       this.dataPackets.forEach(pk => {
         pk.userData.t = (pk.userData.t + 0.3 * DT) % 1;
@@ -861,8 +933,9 @@ export class WaterMeterScene {
 
     // Telefon animasyonu
     if (this.phoneGroup.visible) {
-      this.phoneGroup.rotation.y = -0.4 + Math.sin(t * 0.4) * 0.08;
-      this.phoneGroup.position.y = Math.sin(t * 0.6) * 0.06;
+      const sway = inPhone ? 0 : 1;
+      this.phoneGroup.rotation.y = -0.4 + Math.sin(t * 0.4) * 0.08 * sway;
+      this.phoneGroup.position.y = Math.sin(t * 0.6) * 0.06 * sway;
 
       this.screenUIElements.forEach((el) => {
         el.material.opacity = lerp(el.material.opacity, 0.75, 0.04);
@@ -875,27 +948,7 @@ export class WaterMeterScene {
       });
     }
 
-    // Sinir ağı animasyonu
-    if (this.neuralGroup.visible) {
-      this.neuralNodes.forEach((n, i) => {
-        const phase = ((t * 0.6 + i * 0.4) % 1);
-        n.material.opacity = lerp(n.material.opacity, 0.5 + phase * 0.5, 0.05);
-        n.material.emissiveIntensity = 0.3 + phase * 0.7;
-      });
-      this.neuralLines.forEach((l, i) => {
-        l.material.opacity = lerp(l.material.opacity, 0.15 + Math.abs(Math.sin(t * 2 + i * 0.5)) * 0.2, 0.05);
-      });
-      this.deviceIcons.forEach((d, i) => {
-        const target = 0.6 + Math.sin(t * 1.5 + i) * 0.3;
-        d.material.opacity = lerp(d.material.opacity, target, 0.04);
-        d.material.emissiveIntensity = 0.3 + Math.sin(t + i) * 0.2;
-        d.scale.setScalar(1 + Math.sin(t * 2 + i * 1.2) * 0.08);
-      });
-    } else {
-      this.neuralNodes.forEach(n => { n.material.opacity = lerp(n.material.opacity, 0, 0.08); });
-      this.neuralLines.forEach(l => { l.material.opacity = lerp(l.material.opacity, 0, 0.08); });
-      this.deviceIcons.forEach(d => { d.material.opacity = lerp(d.material.opacity, 0, 0.08); });
-    }
+    this._updateNeuralNet(t);
 
     // Arıtma & geri dönüş döngüsü, Wilo pompa animasyonu
     if (this.graywaterGroup.visible) {

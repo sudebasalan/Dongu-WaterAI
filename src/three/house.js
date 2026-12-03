@@ -31,12 +31,19 @@ const FIX = {
   washer:  { path: [...TRUNK, N.b, N.c, N.d, N.e, N.f, V(-1.35, 0.8, -2.85)], outlet: V(-1.35, 0.8, -2.7), fall: 0, label: V(-1.35, 1.35, -2.55) },
   kitchen: { path: [...TRUNK, N.b, N.c, N.d, N.e, N.f, N.crack, N.g, V(1.6, 1.2, -2.85), V(1.6, 1.2, -2.6)], outlet: V(1.6, 1.15, -2.55), fall: 0.3, label: V(1.6, 1.75, -2.55) },
 };
-// Kaçak konumları (seviye → konum)
-const LEAK_SPOT = {
-  1: { path: FIX.toilet.path, at: V(-2.35, 0.5, -2.62), drip: 0.32, label: V(-2.35, 0.95, -2.3), name: 'Klozet rezervuarı' },
-  2: { path: FIX.kitchen.path, at: V(1.6, 1.1, -2.55), drip: 0.25, label: V(1.95, 1.5, -2.3), name: 'Mutfak musluğu' },
-  3: { path: [...TRUNK, N.b, N.c, N.d, N.e, N.f, N.crack], at: V(0.2, PIPE_Y, -2.8), drip: 0, label: V(0.2, 0.7, -2.2), name: 'Boru hattı' },
+// Kaçak konabilen noktalar. Büyüklük noktaya bağlıdır (level → engine.js LEAKS)
+export const LEAK_SPOT = {
+  toilet:  { level: 1, path: FIX.toilet.path, at: V(-2.35, 0.5, -2.62), drip: 0.32, label: V(-2.35, 0.95, -2.3), name: 'Klozet rezervuarı', short: 'Klozet' },
+  shower:  { level: 1, path: FIX.shower.path, at: V(-3.45, 1.98, -2.45), drip: 1.85, label: V(-3.45, 2.5, -2.45), name: 'Duş başlığı', short: 'Duş' },
+  sink:    { level: 1, path: FIX.sink.path, at: V(-3.5, 0.98, -0.6), drip: 0.16, label: V(-3.4, 1.45, -0.6), name: 'Lavabo musluğu', short: 'Lavabo' },
+  washer:  { level: 1, path: FIX.washer.path, at: V(-1.4, 0.4, -2.25), drip: 0.36, label: V(-1.35, 1.35, -2.55), name: 'Çamaşır makinesi hortumu', short: 'Çamaşır mak.' },
+  kitchen: { level: 2, path: FIX.kitchen.path, at: V(1.6, 1.1, -2.55), drip: 0.25, label: V(1.95, 1.5, -2.3), name: 'Mutfak musluğu', short: 'Mutfak' },
+  pipe:    { level: 3, path: [...TRUNK, V(-3.85, PIPE_Y, 1.4)], at: V(-3.8, PIPE_Y, 1.4), drip: 0, label: V(-2.85, 0.85, 1.4), name: 'Boru hattı', short: 'Boru' },
 };
+/** Seviye seçilip nokta seçilmediğinde (senaryo düğmeleri, tur, jüri) kullanılan yer */
+export const LEAK_KEY = { 1: 'toilet', 2: 'kitchen', 3: 'pipe' };
+/** Etkin kaçak noktası: seçilen nokta seviyeye uymuyorsa seviyenin varsayılanı */
+export const leakSpotOf = (state) => (LEAK_SPOT[state.leakSpot]?.level === state.leakLevel ? state.leakSpot : LEAK_KEY[state.leakLevel]);
 const DRAIN = [V(-3.2, 0.04, -1.8), V(-3.2, 0.04, 3.3), V(-3.2, 0.04, 5.2), V(-1.0, 0.04, 6.4)];
 
 // ── Kamera planları (hikâye modu bunlar arasında yumuşak geçiş yapar) ──────
@@ -237,7 +244,7 @@ export class HouseTwin {
     const pipeMat = new THREE.MeshStandardMaterial({ color: 0x7fb7d6, metalness: 0.3, roughness: 0.25, transparent: true, opacity: 0.45, depthWrite: false });
     const seen = new Set();
     const key = (a, b) => [a, b].map(p => p.toArray().map(v => v.toFixed(2)).join(',')).sort().join('|');
-    const paths = [...Object.values(FIX).map(f => f.path), LEAK_SPOT[3].path];
+    const paths = Object.values(FIX).map(f => f.path);
     for (const p of paths) {
       for (let i = 0; i < p.length - 1; i++) {
         const k = key(p[i], p[i + 1]); if (seen.has(k)) continue; seen.add(k);
@@ -252,7 +259,7 @@ export class HouseTwin {
 
     // Büyük kaçak su birikintisi
     this.puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshStandardMaterial({ color: 0x3a8fd6, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.55, depthWrite: false }));
-    this.puddle.rotation.x = -Math.PI / 2; this.puddle.position.set(0.2, 0.035, -2.2); this.puddle.scale.setScalar(0.001);
+    this.puddle.rotation.x = -Math.PI / 2; this.puddle.position.set(-2.95, 0.035, 1.5); this.puddle.scale.setScalar(0.001);
     this.scene.add(this.puddle);
     this.leakGlow = new THREE.PointLight(0xff3355, 0, 2.5, 2);
     this.scene.add(this.leakGlow);
@@ -313,7 +320,7 @@ export class HouseTwin {
       const curve = polyCurve(LEAK_SPOT[lv].path);
       this.leakStreams[lv] = {
         flow: mkStream('leak' + lv, { kind: 'path', curve, len: curve.getLength(), color: new THREE.Color(0xff4d6a), n: Math.round(per * 0.7) }),
-        drip: mkStream('leakdrip' + lv, { kind: lv === '3' ? 'spray' : 'fall', origin: LEAK_SPOT[lv].at, height: LEAK_SPOT[lv].drip || 0.5, spread: 0.01, color: new THREE.Color(0xff6b81), n: lv === '3' ? per : 8 }),
+        drip: mkStream('leakdrip' + lv, { kind: lv === 'pipe' ? 'spray' : 'fall', origin: LEAK_SPOT[lv].at, height: LEAK_SPOT[lv].drip || 0.5, spread: 0.01, color: new THREE.Color(0xff6b81), n: lv === 'pipe' ? per : 8 }),
       };
     }
     const dc = polyCurve(DRAIN);
@@ -379,7 +386,7 @@ export class HouseTwin {
     box('toilet', 0.6, 0.9, 0.75, -2.35, 0.45, -2.6);
     box('washer', 0.7, 0.9, 0.7, -1.4, 0.45, -2.6);
     box('kitchen', 1.0, 0.6, 0.7, 1.6, 1.1, -2.65);
-    box('pipe', 1.6, 0.45, 0.6, -0.2, 0.2, -2.78, V(-0.3, 0.75, -2.6));
+    box('pipe', 0.6, 0.5, 2.2, -3.75, 0.22, 1.4, V(-3.65, 0.65, 1.4)); // antrede, sol duvar dibinde görünen boru
     box('pump', 0.65, 1.05, 0.65, N.pump.x, 0.48, N.pump.z);
     box('sensor', 1.25, 0.6, 0.7, (N.meter.x + N.sensor.x) / 2, 0.3, N.sensor.z, V(N.sensor.x - 0.4, 0.75, N.sensor.z));
     // Atık su hattı (birkaç parça)
@@ -409,17 +416,32 @@ export class HouseTwin {
   onPick(cb) { this.pickCb = cb; }
   /** İpucu metni üreticisi: fn(key) → string | null (null = tıklanamaz) */
   setTipFn(fn) { this.tipFn = fn; }
-  /** Görev işaretleri: ['shower'] veya [{key, text}] */
+  /** Görev işaretleri: ['shower'] veya [{key, text, cls, pos}]. İşaretin kendisi de tıklanır. */
   setBeacons(list = []) {
-    const texts = {};
-    for (const b of list) { if (typeof b === 'string') texts[b] = '👆 Tıkla'; else texts[b.key] = b.text || '👆 Tıkla'; }
+    const texts = {}, cls = {}; this.beaconPos = {};
+    for (const b of list) { if (typeof b === 'string') texts[b] = '👆 Tıkla'; else { texts[b.key] = b.text || '👆 Tıkla'; cls[b.key] = b.cls || ''; this.beaconPos[b.key] = b.pos; } }
     this.beacons = new Set(Object.keys(texts));
     for (const k in this.beaconEls) if (!this.beacons.has(k)) { this.beaconEls[k].remove(); delete this.beaconEls[k]; }
     for (const k of this.beacons) {
       let el = this.beaconEls[k];
-      if (!el) { el = this.beaconEls[k] = document.createElement('div'); el.className = 'twin-beacon'; el.hidden = true; this.overlay.appendChild(el); }
-      el.textContent = texts[k];
+      if (!el) {
+        el = this.beaconEls[k] = document.createElement('button');
+        el.type = 'button'; el.hidden = true;
+        el.addEventListener('click', () => this._pick(k));
+        this.overlay.appendChild(el);
+      }
+      const cn = `twin-beacon ${cls[k] || ''}`;
+      if (el.className !== cn) el.className = cn;
+      if (el.textContent !== texts[k]) el.textContent = texts[k];
     }
+  }
+
+  _pickable(key) { return !this.tipFn || this.tipFn(key) != null; }
+
+  _pick(key) {
+    if (!this.pickCb || !this._pickable(key)) return;
+    this.flashKey = key; this.flashAt = performance.now();
+    this.pickCb(key);
   }
 
   _hitAt(e) {
@@ -429,11 +451,9 @@ export class HouseTwin {
     const city = this.cityLevel > 0.5;
     const cands = this.hits.filter(h => h.userData.city === city);
     for (const h of cands) h.updateMatrixWorld();
-    const hit = this.raycaster.intersectObjects(cands, false)[0];
-    if (!hit) return null;
-    const key = hit.object.userData.key;
-    if (this.tipFn && this.tipFn(key) == null) return null;
-    return key;
+    // Seçili araçla tıklanamayanlar, arkalarındaki eşyayı kapatmasın
+    const hit = this.raycaster.intersectObjects(cands, false).find(h => this._pickable(h.object.userData.key));
+    return hit ? hit.object.userData.key : null;
   }
 
   _setHover(key, e) {
@@ -470,7 +490,7 @@ export class HouseTwin {
       drag = false; this.canvas.style.cursor = 'grab';
       if (Math.hypot(e.clientX - sx, e.clientY - sy) < 6 && e.target === this.canvas) {
         const key = this._hitAt(e);
-        if (key && this.pickCb) { this.flashKey = key; this.flashAt = performance.now(); this.pickCb(key); }
+        if (key) this._pick(key);
         if (e.pointerType === 'mouse') this._setHover(this._hitAt(e), e);
       }
     });
@@ -491,20 +511,32 @@ export class HouseTwin {
     }
   }
 
+  _labelBoxes() {
+    return Object.values(this.labels).filter(L => !L.el.hidden && L.box).map(L => L.box);
+  }
+
   _placeBeacons() {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     const v = new THREE.Vector3();
     const city = this.cityLevel > 0.5;
+    const taken = this._labelBoxes();
     for (const k in this.beaconEls) {
       const el = this.beaconEls[k];
       const hit = this.hits.find(x => x.userData.key === k);
       if (!hit || hit.userData.city !== city) { el.hidden = true; continue; }
-      v.copy(hit.userData.top).project(this.camera);
+      v.copy(this.beaconPos[k] || hit.userData.top).project(this.camera);
       if (v.z > 1) { el.hidden = true; continue; }
       el.hidden = false;
       const half = (el.offsetWidth || 0) / 2 + 6;
       const x = Math.max(half, Math.min(w - half, ((v.x + 1) / 2) * w));
-      const y = Math.max((el.offsetHeight || 0) + 6, Math.min(h - 6, ((1 - v.y) / 2) * h));
+      const eh = el.offsetHeight || 0;
+      let y = Math.max(eh + 6, Math.min(h - 6, ((1 - v.y) / 2) * h));
+      // Bir bilgi etiketine ya da başka işarete denk gelirse üstüne, yer yoksa altına kay
+      for (const b of taken.sort((p, q) => q.bottom - p.bottom)) {
+        if (x + half < b.left || x - half > b.right || y + 8 < b.top || y - eh > b.bottom) continue;
+        y = b.top - 8 - eh > 4 ? b.top - 8 : b.bottom + eh + 6;
+      }
+      taken.push({ left: x - half, right: x + half, top: y - eh, bottom: y });
       el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
     }
   }
@@ -708,17 +740,18 @@ export class HouseTwin {
 
     // Kaçak
     const lvl = sim.opts.leakLevel;
+    const spotKey = leakSpotOf(state);
     const leakNow = sim.leakInfo && t > sim.opts.leakStart ? sim.leak[cur] : 0;
     for (const lv in this.leakStreams) {
-      const on = showLeak && +lv === lvl && leakNow > 0;
+      const on = showLeak && lv === spotKey && leakNow > 0;
       const ls = this.leakStreams[lv];
       const target = on ? 0.35 + clamp01(leakNow / 0.8) * 0.65 : 0;
       ls.flow.level = lerp(ls.flow.level, target, Math.min(1, dt * 4));
       ls.flow.speed = 0.5 + leakNow * 2;
       ls.drip.level = ls.flow.level;
-      ls.drip.speed = lv === '3' ? 1.6 : 1.1;
+      ls.drip.speed = lv === 'pipe' ? 1.6 : 1.1;
     }
-    const spot = LEAK_SPOT[lvl];
+    const spot = LEAK_SPOT[spotKey];
     if (spot && showLeak && leakNow > 0) {
       this.leakGlow.position.copy(spot.at).add(V(0, 0.3, 0.2));
       this.leakGlow.intensity = 1.2 + Math.sin(performance.now() / 180) * 0.6;
@@ -728,7 +761,7 @@ export class HouseTwin {
       this.leakGlow.intensity = 0;
       this._setLabel('leak', '', false);
     }
-    const puddleTarget = lvl === 3 && showLeak && leakNow > 0 ? Math.min(1.4, 0.2 + Math.sqrt(sim.leakLost) * 0.05) : 0.001;
+    const puddleTarget = lvl === 3 && showLeak && leakNow > 0 ? Math.min(1.0, 0.2 + Math.sqrt(sim.leakLost) * 0.05) : 0.001;
     this.puddle.scale.setScalar(lerp(this.puddle.scale.x, puddleTarget, Math.min(1, dt * 2)));
 
     // Sensör LED'i: DÖNGÜ durumu
@@ -838,7 +871,7 @@ export class HouseTwin {
         } else { // spray (boru çatlağı)
           part.u = (part.u + st.speed * dt) % 1;
           const a = part.j.x * 2.2, r = part.u * 0.7;
-          p.set(st.origin.x + Math.sin(a) * r * 0.6, st.origin.y + Math.sin(part.u * Math.PI) * (0.35 + part.j.y * 0.15), st.origin.z + Math.abs(Math.cos(a)) * r);
+          p.set(st.origin.x + Math.abs(Math.cos(a)) * r, st.origin.y + Math.sin(part.u * Math.PI) * (0.35 + part.j.y * 0.15), st.origin.z + Math.sin(a) * r * 0.6);
           scale = 0.7;
         }
         s.setScalar(scale * (st.size || 1) * (0.85 + 0.25 * Math.sin(time * 6 + i)));
@@ -864,6 +897,7 @@ export class HouseTwin {
       const half = (L.el.offsetWidth || 0) / 2 + 6;
       const x = Math.max(half, Math.min(w - half, ((v.x + 1) / 2) * w));
       const y = Math.max((L.el.offsetHeight || 0) + 6, ((1 - v.y) / 2) * h);
+      L.box = { left: x - half, right: x + half, top: y - L.el.offsetHeight, bottom: y };
       L.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
     }
   }
