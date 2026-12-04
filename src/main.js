@@ -6,53 +6,22 @@ import './styles/main.css';
 import './styles/sections.css';
 
 import { initHeroCanvas } from './sections/hero.js';
-import { initWaterChart } from './sections/problem.js';
-import { initSimulation } from './sections/simulation.js';
-import {
-  renderLogos, renderProblemStats, renderWhy,
-  renderVision, initCityHeatmap,
-  renderClosing, renderPhoneMockup,
-} from './sections/content.js';
+import { renderLogos, renderPhoneMockup } from './sections/content.js';
 import { initAppStage } from './sections/appScreens.js';
 import { WaterMeterScene } from './three/scene.js';
-import {
-  renderAppFeatures, initValueStream, renderWastes,
-  renderRoadmap,
-} from './sections/extra.js';
 
 // ── Render ─────────────────────────────────────────────────────────────────
 renderLogos('hero-logos');
-renderLogos('closing-logos');
-renderProblemStats();
-renderWhy();
-renderVision();
-initCityHeatmap();
-renderClosing();
 renderPhoneMockup();
-renderAppFeatures();
-initValueStream();
-renderWastes();
-renderRoadmap();
 
-// Her konu bölümünün sonuna takım imzası
-document.querySelectorAll('section').forEach(sec => {
-  if (['hero', 'closing', 'try'].includes(sec.id)) return;
-  const host = sec.id === 'solution' ? sec.querySelector('.solution-intro') : sec.querySelector(':scope > .container');
-  if (!host || host.querySelector('.team-sign')) return;
-  const sign = document.createElement('div');
-  sign.className = 'team-sign';
-  sign.innerHTML = '<img src="/assets/logos/hm-light.svg" alt="" aria-hidden="true"><span>HydraMind Ekibi</span>';
-  host.appendChild(sign);
-});
+// 3D bölümünün girişine takım imzası
+const sign = document.createElement('div');
+sign.className = 'team-sign';
+sign.innerHTML = '<img src="/assets/logos/hm-light.svg" alt="" aria-hidden="true"><span>HydraMind Ekibi</span>';
+document.querySelector('.solution-intro')?.appendChild(sign);
 
 // ── Hero canvas ─────────────────────────────────────────────────────────────
 initHeroCanvas();
-
-// ── Su grafiği ─────────────────────────────────────────────────────────────
-initWaterChart();
-
-// ── Simülasyon ─────────────────────────────────────────────────────────────
-initSimulation();
 
 // ── Navbar scroll ──────────────────────────────────────────────────────────
 const navbar = document.getElementById('navbar');
@@ -146,33 +115,6 @@ function updateStep() {
 window.addEventListener('scroll', updateStep, { passive: true });
 updateStep();
 
-// ── Vizyon yakınlaşma animasyonu ───────────────────────────────────────────
-const visionZoom = document.getElementById('vision-zoom');
-const zoomBubbles = [
-  document.getElementById('zoom-1'),
-  document.getElementById('zoom-2'),
-  document.getElementById('zoom-3'),
-  document.getElementById('zoom-4'),
-];
-
-if (visionZoom) {
-  const visionObs = new IntersectionObserver(entries => {
-    if (entries[0].isIntersecting) {
-      zoomBubbles.forEach((b, i) => {
-        if (!b) return;
-        setTimeout(() => {
-          if (i === 0) b.className = 'zoom-bubble';
-          else if (i === 1) b.className = 'zoom-bubble expanding';
-          else if (i === 2) b.className = 'zoom-bubble expanding';
-          else b.className = 'zoom-bubble large';
-        }, i * 300);
-      });
-      visionObs.disconnect();
-    }
-  }, { threshold: 0.4 });
-  visionObs.observe(visionZoom);
-}
-
 // Three.js canvas boyut yönetimi
 function resizeThreeCanvas() {
   if (!threeCanvas) return;
@@ -199,12 +141,6 @@ function initPresentationMode() {
 
   const slides = [
     { id: 'hero', title: 'Kapak' },
-    { id: 'problem', title: 'Problem' },
-    { id: 'why', title: 'Dört Temel Neden' },
-    { id: 'bridge', title: 'Çözümümüz' },
-    { id: 'valuestream', title: 'Değer Akış Haritası' },
-    { id: 'vision', title: 'Evden Şehre' },
-    { id: 'roadmap', title: 'Yol Haritası' },
     { id: 'solution', title: 'Nasıl Ölçüyoruz?' },
     { id: 'solution', step: 0, title: '3D · 1/6 Su Akar' },
     { id: 'solution', step: 1, title: '3D · 2/6 Sensör Algılar' },
@@ -216,9 +152,6 @@ function initPresentationMode() {
     { id: 'solution', step: 7, title: 'Su İzim · Rapor' },
     { id: 'solution', step: 8, title: 'Su İzim · Döngü' },
     { id: 'solution', step: 9, title: '3D · 6/6 Arıtma & Geri Dönüş' },
-    { id: 'simulation', title: 'Canlı Simülasyon' },
-    { id: 'app', title: 'Su İzim Uygulaması' },
-    { id: 'closing', title: 'Kapanış' },
     { id: 'try', title: 'Telefonunda Dene' },
   ];
 
