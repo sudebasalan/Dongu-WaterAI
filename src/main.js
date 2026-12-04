@@ -36,7 +36,7 @@ renderRoadmap();
 
 // Her konu bölümünün sonuna takım imzası
 document.querySelectorAll('section').forEach(sec => {
-  if (['hero', 'closing'].includes(sec.id)) return;
+  if (['hero', 'closing', 'try'].includes(sec.id)) return;
   const host = sec.id === 'solution' ? sec.querySelector('.solution-intro') : sec.querySelector(':scope > .container');
   if (!host || host.querySelector('.team-sign')) return;
   const sign = document.createElement('div');
@@ -219,6 +219,7 @@ function initPresentationMode() {
     { id: 'simulation', title: 'Canlı Simülasyon' },
     { id: 'app', title: 'Su İzim Uygulaması' },
     { id: 'closing', title: 'Kapanış' },
+    { id: 'try', title: 'Telefonunda Dene' },
   ];
 
   let currentSlide = 0;
