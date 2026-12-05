@@ -1,5 +1,5 @@
 /**
- * DÖNGÜ — 3D bölümünde telefonun içine girince görünen Su İzim ekranları
+ * DÖNGÜ — 3D bölümünün 5. adımında yan yana görünen Su İzim ekranları
  * (Evim, Analiz, Rapor, Döngü). Rakamlar örnek bir hane içindir ve birbirinden hesaplanır.
  */
 import { TARIFF, WATER_DATA } from '../data/config.js';
@@ -106,45 +106,36 @@ const PAGES = [
   },
 ];
 
-/**
- * @param {(page:number)=>void} onTab  Alt menüden sayfa seçilince çağrılır
- * @returns {(page:number|null)=>void} Gösterilecek sayfa (null = uygulama kapalı)
- */
-export function initAppStage(onTab) {
+/** @returns {(open:boolean)=>void} Uygulama ekranlarını açar / kapatır */
+export function initAppStage() {
   const stage = document.getElementById('app-stage');
-  const sticky = document.querySelector('.solution-sticky');
-  if (!stage || !sticky) return () => {};
-  stage.innerHTML = `
-    <div class="sa-phone">
+  if (!stage) return () => {};
+  const tabs = (key) => PAGES.map(p => `<div class="${p.key === key ? 'on' : ''}"><span>${p.icon}</span>${p.tab}</div>`).join('');
+  stage.innerHTML = `<div class="sa-row-phones">${PAGES.map((p, i) => `
+    <div class="sa-phone" style="--i:${i}">
       <div class="sa-screen">
         <div class="sa-status"><span>21:20</span><span>Wi-Fi ▮▮▮</span></div>
-        <div class="sa-pages">${PAGES.map(p => `
-          <section class="sa-page" data-key="${p.key}" aria-label="${p.tab}">
-            <header><img src="/assets/logos/hm-light.svg" alt=""><div><small>Su İzim</small><h4>${p.title}</h4></div></header>
-            ${p.html()}
-          </section>`).join('')}</div>
-        <nav class="sa-tabs" aria-label="Su İzim menüsü">${PAGES.map((p, i) => `<button type="button" data-i="${i}"><span>${p.icon}</span>${p.tab}</button>`).join('')}</nav>
+        <section class="sa-page">
+          <header><img src="/assets/logos/hm-light.svg" alt=""><div><small>Su İzim</small><h4>${p.title}</h4></div></header>
+          ${p.html()}
+        </section>
+        <div class="sa-tabs">${tabs(p.key)}</div>
       </div>
-    </div>`;
-  const pages = [...stage.querySelectorAll('.sa-page')];
-  const tabs = [...stage.querySelectorAll('.sa-tabs button')];
-  tabs.forEach((b, i) => b.addEventListener('click', () => onTab(i)));
+    </div>`).join('')}</div>`;
+  const row = stage.firstElementChild;
+  const pages = stage.querySelectorAll('.sa-page');
 
-  // Telefon her ekranda (projektör, dizüstü, mobil) alana sığsın
+  // Dört telefon her ekranda (projektör, dizüstü, mobil) alana sığsın.
+  // Üstte menü, altta sunum düğmeleri için yer bırakılır.
   const fit = () => {
-    const s = Math.min((stage.clientHeight - 24) / 724, (stage.clientWidth - 24) / 364);
+    const s = Math.min((stage.clientHeight - 150) / row.offsetHeight, (stage.clientWidth - 40) / row.offsetWidth);
     if (s > 0) stage.style.setProperty('--s', s.toFixed(3));
   };
   new ResizeObserver(fit).observe(stage);
   fit();
 
-  return (page) => {
-    const open = page != null;
+  return (open) => {
     stage.classList.toggle('open', open);
-    stage.inert = !open;
-    sticky.classList.toggle('in-app', open);
-    if (!open) return;
-    pages.forEach((el, i) => { el.classList.toggle('on', i === page); el.classList.toggle('before', i < page); });
-    tabs.forEach((b, i) => b.setAttribute('aria-current', i === page ? 'page' : 'false'));
+    pages.forEach(el => el.classList.toggle('on', open));
   };
 }

@@ -74,7 +74,6 @@
       <div class="solution-sticky">
         <div class="solution-canvas-wrap" id="solution-canvas-wrap">
           <canvas id="three-canvas" aria-hidden="true"></canvas>
-          <div class="app-stage" id="app-stage" inert></div>
           <div id="three-fallback" style="display:none; padding:2rem; text-align:center;">
             <div style="font-size:4rem; margin-bottom:1rem;">🔧</div>
             <p style="color:var(--gray-300);">3D görünüm yüklenemedi.<br>Lütfen WebGL destekli modern bir tarayıcı kullanın.</p>
@@ -86,14 +85,14 @@
           <div class="solution-step active" data-step="0" id="step-0">
             <span class="step-number">Adım 1 / 6 · Akış</span>
             <h2 class="step-title" id="solution-title">Su akar.</h2>
-            <p class="step-body">Evinize giren her damla su ana sayaçtan geçer. Geleneksel sayaçlar sadece faturadaki rakamı yazar; suyun nerede aktığını bilmez.</p>
+            <p class="step-body">Evinize giren her damla su ana sayaçtan geçer. Evlerdeki klasik sayaçlar suyun debisini, yani geçen su miktarını ölçer; basıncını ölçmez. Günümüzde çıkan akıllı vanaların ise eski tesisatlara kurulumu zor, maliyeti yüksektir.</p>
           </div>
 
           <!-- Adım 1 -->
           <div class="solution-step" data-step="1" id="step-1">
             <span class="step-number">Adım 2 / 6 · Ölçüm</span>
-            <h2 class="step-title">Sensör algılar, basıncı ölçer.</h2>
-            <p class="step-body">Sayaçtan hemen sonra, evin ana borusuna bağlanan ayrı bir cihazdır; eski ya da yeni her sayaçla çalışır. Suyun akışını ve basıncını saniyede bir ölçer, 7 günde evin normal düzenini öğrenir. Sayacı değiştirmeye veya her musluğa sensör takmaya gerek yoktur.</p>
+            <h2 class="step-title">Basıncı ve debiyi ölçen sensör</h2>
+            <p class="step-body">Biz maliyeti düşürmek ve eski tesisatlara kolayca kurulabilmek için basit bir düzenek tasarladık. Sayaçtan hemen sonra ana boruya bağlanır, suyun debisini ve basıncını birlikte, saniyede bir ölçer. Sayacı değiştirmeye gerek yoktur.</p>
           </div>
 
           <!-- Adım 2 -->
@@ -110,55 +109,18 @@
             <p class="step-body">Her eşya suyu farklı kullanır. Yapay zekâ akışın miktarına, süresine ve vananın nasıl kapandığına bakarak bunun duş mu, tuvalet mi, çamaşır makinesi mi, mutfak mı olduğunu tanır. Yöntemin dayandığı HydroSense araştırmasında %97,9 doğruluğa ulaşılmıştır.</p>
           </div>
 
-          <!-- Adım 4 -->
-          <div class="solution-step" data-step="4" id="step-4">
-            <span class="step-number">Adım 5 / 6 · Mobil Uygulama</span>
-            <h2 class="step-title">Su İzim uygulamasında görürsün.</h2>
-            <p class="step-body">120 L ulusal hedefle karşılaştırma, harcama dağılımı ve 3 seviyeli kaçak uyarısı tek ekranda. Kaçak anında telefon uyarı verir.</p>
-            <div class="phone-mockup" id="phone-mockup" aria-label="Su İzim Mobil Uygulama Önizlemesi" role="img">
-              <div class="phone-screen" id="phone-screen"></div>
-            </div>
-            <span style="font-size:0.72rem; color:var(--gray-500); display:block; margin-top:0.4rem;">
-              * TL rakamları örnektir; tarife şehre göre güncellenebilir.
-            </span>
-          </div>
-
-          <!-- Uygulama: Evim -->
-          <div class="solution-step app-step" data-step="5" id="step-5">
-            <span class="step-number">Adım 5 / 6 · Su İzim · Evim</span>
-            <h2 class="step-title">Evin tek bakışta.</h2>
-            <p class="step-body">Uygulama açılınca ilk soru cevaplanır: evde kaçak var mı? Altında bugünkü kullanım ve kişi başı 120 litrelik ulusal hedef durur. Ev halkı ve takvim, misafir ya da vardiya gibi değişiklikleri sisteme anlatır.</p>
-          </div>
-
-          <!-- Uygulama: Analiz -->
-          <div class="solution-step app-step" data-step="6" id="step-6">
-            <span class="step-number">Adım 5 / 6 · Su İzim · Analiz</span>
-            <h2 class="step-title">Su nereye gitti?</h2>
-            <p class="step-body">Yapay zekâ tek sensörün verisini eşyalara ayırır: duş, tuvalet, mutfak ve çamaşır ayrı ayrı görünür. Saatlik grafik suyun en çok ne zaman aktığını gösterir.</p>
-          </div>
-
-          <!-- Uygulama: Rapor -->
-          <div class="solution-step app-step" data-step="7" id="step-7">
-            <span class="step-number">Adım 5 / 6 · Su İzim · Rapor</span>
-            <h2 class="step-title">Faturan gelmeden bilirsin.</h2>
-            <p class="step-body">Ay sonu tahmini, haftalık gidişat ve kaçak günlüğü tek sayfada. Hangi kaçak ne zaman bulundu, fark edilmeseydi kaç liraya mal olurdu ve nasıl tasarruf edilir, hepsi burada.</p>
-          </div>
-
-          <!-- Uygulama: Döngü -->
-          <div class="solution-step app-step" data-step="8" id="step-8">
-            <span class="step-number">Adım 5 / 6 · Su İzim · Döngü</span>
-            <h2 class="step-title">Kullandığın su geri döner.</h2>
-            <p class="step-body">Evden çıkan suyun ilçe tesisinde arıtılıp şehre dönen payı, yani Döngü Oranı burada görünür. Sıradaki adımda bu yolculuğun kendisini izliyoruz.</p>
-          </div>
+          <!-- Adım 4: yalnızca yan yana uygulama ekranları (#app-stage), metin yok -->
+          <div class="solution-step" data-step="4" id="step-4"></div>
 
           <!-- Adım 5 -->
-          <div class="solution-step" data-step="9" id="step-9">
+          <div class="solution-step" data-step="5" id="step-5">
             <span class="step-number">Adım 6 / 6 · Arıtma & Döngü</span>
             <h2 class="step-title">Su kaybolmaz, arıtılıp geri döner.</h2>
             <p class="step-body">Evden çıkan su, il koşullarına göre kurulan ilçe ya da şehir ölçeğindeki arıtma tesisine ulaşır. Arıtılan su park ve yeşil alan sulamasında, sokak temizliğinde ve sanayide yeniden kullanılır. Su İzim uygulamasında kendi kullandığınız suyun ne kadarının arıtılıp şehre geri döndüğünü görürsünüz.</p>
           </div>
 
         </div>
+        <div class="app-stage" id="app-stage" role="img" aria-label="Su İzim uygulamasının Evim, Analiz, Rapor ve Döngü ekranları"></div>
       </div>
     </div>
   </section>

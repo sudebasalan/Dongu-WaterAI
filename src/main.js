@@ -6,13 +6,12 @@ import './styles/main.css';
 import './styles/sections.css';
 
 import { initHeroCanvas } from './sections/hero.js';
-import { renderLogos, renderPhoneMockup } from './sections/content.js';
+import { renderLogos } from './sections/content.js';
 import { initAppStage } from './sections/appScreens.js';
 import { WaterMeterScene } from './three/scene.js';
 
 // ── Render ─────────────────────────────────────────────────────────────────
 renderLogos('hero-logos');
-renderPhoneMockup();
 
 // 3D bölümünün girişine takım imzası
 const sign = document.createElement('div');
@@ -61,11 +60,11 @@ if (threeCanvas) {
   }
 }
 
-// ── Scroll-driven 3D adımlar (6 adım; 5. adımda telefonun içindeki 4 uygulama sayfası) ──────────────────────────────────────
+// ── Scroll-driven 3D adımlar (6 adım; 5. adımda 4 uygulama ekranı yan yana) ──
 const solutionWrapper = document.getElementById('solution-wrapper');
 const steps = document.querySelectorAll('.solution-step');
-const TOTAL_STEPS = 10;
-const APP_FIRST = 5, APP_LAST = 8;   // Evim, Analiz, Rapor, Döngü
+const TOTAL_STEPS = 6;
+const APP_STEP = 4;   // Evim, Analiz, Rapor, Döngü yan yana
 
 
 function getScrollStep() {
@@ -78,13 +77,8 @@ function getScrollStep() {
   return Math.min(TOTAL_STEPS - 1, Math.floor((scrolled / totalHeight) * TOTAL_STEPS));
 }
 
-const setAppPage = initAppStage((page) => {
-  if (!solutionWrapper) return;
-  const total = solutionWrapper.offsetHeight - window.innerHeight;
-  const top = window.scrollY + solutionWrapper.getBoundingClientRect().top;
-  window.scrollTo({ top: top + ((APP_FIRST + page) / TOTAL_STEPS) * total + 15, behavior: 'instant' });
-});
-const showApp = (step) => setAppPage(step >= APP_FIRST && step <= APP_LAST ? step - APP_FIRST : null);
+const setAppOpen = initAppStage();
+const showApp = (step) => setAppOpen(step === APP_STEP);
 
 let currentStep = -1;
 let slideGliding = false;   // sunum modu 3D slaytına kayarken adımı slayt belirler, kaydırma değil
@@ -100,16 +94,6 @@ function updateStep() {
   });
 
   if (threeScene) threeScene.setStep(step);
-
-  // Telefon mockup adımında (Adım 4) titreşim tetikle
-  if (step === 4) {
-    const mockup = document.getElementById('phone-mockup');
-    if (mockup) {
-      mockup.classList.remove('phone-vibrating');
-      void mockup.offsetWidth; // reflow
-      mockup.classList.add('phone-vibrating');
-    }
-  }
 }
 
 window.addEventListener('scroll', updateStep, { passive: true });
@@ -143,15 +127,11 @@ function initPresentationMode() {
     { id: 'hero', title: 'Kapak' },
     { id: 'solution', title: 'Nasıl Ölçüyoruz?' },
     { id: 'solution', step: 0, title: '3D · 1/6 Su Akar' },
-    { id: 'solution', step: 1, title: '3D · 2/6 Sensör Algılar' },
+    { id: 'solution', step: 1, title: '3D · 2/6 Basınç ve Debi Sensörü' },
     { id: 'solution', step: 2, title: '3D · 3/6 Veri Yola Çıkar' },
     { id: 'solution', step: 3, title: '3D · 4/6 Su İmzası Çözülür' },
     { id: 'solution', step: 4, title: '3D · 5/6 Su İzim Uygulaması' },
-    { id: 'solution', step: 5, title: 'Su İzim · Evim' },
-    { id: 'solution', step: 6, title: 'Su İzim · Analiz' },
-    { id: 'solution', step: 7, title: 'Su İzim · Rapor' },
-    { id: 'solution', step: 8, title: 'Su İzim · Döngü' },
-    { id: 'solution', step: 9, title: '3D · 6/6 Arıtma & Geri Dönüş' },
+    { id: 'solution', step: 5, title: '3D · 6/6 Arıtma & Geri Dönüş' },
     { id: 'try', title: 'Telefonunda Dene' },
   ];
 
@@ -202,15 +182,6 @@ function initPresentationMode() {
         steps.forEach((el, i) => el.classList.toggle('active', i === s.step));
         if (threeScene) threeScene.setStep(s.step);
         showApp(s.step);
-
-        if (s.step === 4) {
-          const mockup = document.getElementById('phone-mockup');
-          if (mockup) {
-            mockup.classList.remove('phone-vibrating');
-            void mockup.offsetWidth;
-            mockup.classList.add('phone-vibrating');
-          }
-        }
       }
     } else {
       // Normal sayfa bölümü

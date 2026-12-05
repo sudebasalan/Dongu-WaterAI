@@ -282,7 +282,7 @@
 #solution { padding-block: 0; background: var(--navy); }
 .solution-sticky-wrapper {
   position: relative;
-  height: 1000vh;
+  height: 600vh;
 }
 .solution-sticky {
   position: sticky;
@@ -1396,26 +1396,28 @@
 .lg-scale em { font-style: normal; }
 @media (max-width: 640px) { .lg-scale em { display: none; } }
 
-/* ── 3D bölümü: telefonun içindeki Su İzim ekranları ──────────────── */
+/* ── 3D bölümü: yan yana Su İzim ekranları ──────────────── */
 .app-stage {
-  position: absolute; inset: 64px 0 0; overflow: hidden;
+  position: absolute; inset: 0; overflow: hidden; z-index: 2;
+  background: radial-gradient(circle at 50% 45%, #12507a 0%, #0a2744 55%, #071e35 100%);
   opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0s 0.3s;
 }
-.app-stage::before { content: ''; position: absolute; inset: -64px 0 0; background: radial-gradient(circle at 50% 45%, #12507a 0%, #0a2744 55%, #071e35 100%); }
-.app-stage.open { opacity: 1; visibility: visible; transition: opacity 0.6s 0.75s, visibility 0s 0.75s; }
-.sa-phone {
-  position: absolute; left: 50%; top: 50%; width: 340px; height: 700px; margin: -350px 0 0 -170px; padding: 10px; border-radius: 46px;
-  background: #060d18; border: 2px solid rgba(255,255,255,0.22);
-  box-shadow: 0 30px 80px rgba(0,0,0,0.55), 0 0 90px rgba(15,163,177,0.25);
-  transform: scale(calc(var(--s, 1) * 1.7)); transition: transform 0.3s;
+.app-stage.open { opacity: 1; visibility: visible; transition: opacity 0.5s 0.3s, visibility 0s 0.3s; }
+.sa-row-phones {
+  position: absolute; left: 50%; top: 50%; display: grid; grid-template-columns: repeat(4, 340px); gap: 30px;
+  transform: translate(-50%, -50%) scale(var(--s, 1));
 }
-.app-stage.open .sa-phone { transform: scale(var(--s, 1)); transition: transform 1s 0.75s var(--ease-out); }
+.sa-phone {
+  width: 340px; height: 700px; padding: 10px; border-radius: 46px;
+  background: #060d18; border: 2px solid rgba(255,255,255,0.22);
+  box-shadow: 0 30px 80px rgba(0,0,0,0.55), 0 0 60px rgba(15,163,177,0.2);
+  opacity: 0; transform: translateY(60px); transition: opacity 0.3s, transform 0.3s;
+}
+.app-stage.open .sa-phone { opacity: 1; transform: none; transition: opacity 0.6s, transform 0.8s var(--ease-out); transition-delay: calc(0.4s + var(--i) * 0.15s); }
+@media (max-width: 900px) and (orientation: portrait) { .sa-row-phones { grid-template-columns: repeat(2, 340px); } }
 .sa-screen { height: 100%; border-radius: 36px; overflow: hidden; background: #071f39; display: flex; flex-direction: column; color: #fff; font-size: 13px; line-height: 1.35; }
 .sa-status { display: flex; justify-content: space-between; padding: 10px 22px 2px; font-size: 11px; font-weight: 700; color: var(--gray-300); }
-.sa-pages { position: relative; flex: 1; }
-.sa-page { position: absolute; inset: 0; padding: 6px 14px; display: flex; flex-direction: column; gap: 9px; transform: translateX(100%); opacity: 0; transition: transform 0.55s var(--ease-out), opacity 0.4s; }
-.sa-page.before { transform: translateX(-100%); }
-.sa-page.on { transform: none; opacity: 1; }
+.sa-page { flex: 1; min-height: 0; padding: 6px 14px; display: flex; flex-direction: column; gap: 9px; }
 .sa-page header { display: flex; align-items: center; gap: 9px; padding: 2px 2px 3px; }
 .sa-page header img { width: 32px; height: 32px; }
 .sa-page header small { color: var(--teal-light); font-weight: 700; font-size: 11px; display: block; }
@@ -1475,13 +1477,6 @@
 .sa-path > div:not(:last-child)::after { content: ''; position: absolute; left: 22px; top: 46px; height: 24px; border-left: 3px dotted #4fe0a0; }
 .sa-path b { font-size: 14.5px; }
 .sa-tabs { display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px 12px; background: #0a2a4a; border-top: 1px solid rgba(255,255,255,0.08); }
-.sa-tabs button { border: 0; background: none; color: var(--gray-300); font: 700 11.5px var(--font-main); display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0; border-radius: 13px; cursor: pointer; }
-.sa-tabs button span { font-size: 18px; }
-.sa-tabs button[aria-current="page"] { background: rgba(61,200,214,0.18); color: #7ff0fb; }
-@media (max-width: 900px) {
-  .solution-sticky.in-app { grid-template-rows: minmax(0, 2.1fr) minmax(0, 1fr); }
-  .app-step { padding-block: 0.75rem; }
-  .app-step .step-number { margin-bottom: 0.35rem; }
-  .app-step .step-title { font-size: 1.35rem; margin-bottom: 0.4rem; }
-  .app-step .step-body { font-size: 0.86rem; line-height: 1.5; }
-}
+.sa-tabs > div { color: var(--gray-300); font: 700 11.5px var(--font-main); display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0; border-radius: 13px; }
+.sa-tabs span { font-size: 18px; }
+.sa-tabs .on { background: rgba(61,200,214,0.18); color: #7ff0fb; }

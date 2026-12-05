@@ -793,19 +793,8 @@ export class WaterMeterScene {
         this._setMeterHighlight(0.1);
         break;
 
+      // Telefonun içi: kamera ekrana dalar, ardından Su İzim ekranları yan yana açılır (appScreens.js)
       case 4:
-        this.targetCameraPos.set(2.5, 0.8, 4.5);
-        this.targetLookAt.set(1.8, 0.3, 0);
-        this.flowSpeed = 0.3;
-        this.sensorGroup.visible = true;
-        this.wifiGroup.visible = true;
-        this.phoneGroup.visible = true;
-        this.dataPacketGroup.visible = true;
-        this._setMeterHighlight(0.2);
-        break;
-
-      // Telefonun içi: kamera ekrana dalar, üstünde Su İzim sayfaları açılır (appScreens.js)
-      case 5: case 6: case 7: case 8:
         this.targetCameraPos.set(2.2 - Math.sin(0.4) * 0.62, 0.02, Math.cos(0.4) * 0.62);
         this.targetLookAt.set(2.2, 0, 0);
         this.flowSpeed = 0.3;
@@ -813,7 +802,7 @@ export class WaterMeterScene {
         this._setMeterHighlight(0);
         break;
 
-      case 9:
+      case 5:
         // Ev → ilçe tesisi → şehir: sayaç gizlenir, tüm akış kadraja sığar
         this.targetCameraPos.set(0, 1.6, 9);
         this.targetLookAt.set(0, -0.1, 0);
@@ -858,7 +847,7 @@ export class WaterMeterScene {
     dynamicTargetPos.z += (Math.cos(this.userOrbit.y) - 1) * 2.2;
     dynamicTargetPos.y += this.userOrbit.x * 1.8;
     // Dar/dikey ekranda nesneler kadraja sığsın diye kamerayı geri çek
-    const inPhone = this.currentStep >= 5 && this.currentStep <= 8;
+    const inPhone = this.currentStep === 4;
     if (this.distScale !== 1 && !inPhone) {
       dynamicTargetPos.sub(this.targetLookAt).multiplyScalar(this.distScale).add(this.targetLookAt);
     }
