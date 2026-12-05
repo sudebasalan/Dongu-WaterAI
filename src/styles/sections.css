@@ -289,7 +289,7 @@
   top: 0;
   height: 100vh;
   display: grid;
-  grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: 1.6fr 1fr; grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
 }
 @media (max-width: 900px) {

@@ -13,12 +13,6 @@ import { WaterMeterScene } from './three/scene.js';
 // ── Render ─────────────────────────────────────────────────────────────────
 renderLogos('hero-logos');
 
-// 3D bölümünün girişine takım imzası
-const sign = document.createElement('div');
-sign.className = 'team-sign';
-sign.innerHTML = '<img src="/assets/logos/hm-light.svg" alt="" aria-hidden="true"><span>HydraMind Ekibi</span>';
-document.querySelector('.solution-intro')?.appendChild(sign);
-
 // ── Hero canvas ─────────────────────────────────────────────────────────────
 initHeroCanvas();
 
@@ -125,7 +119,6 @@ function initPresentationMode() {
 
   const slides = [
     { id: 'hero', title: 'Kapak' },
-    { id: 'solution', title: 'Nasıl Ölçüyoruz?' },
     { id: 'solution', step: 0, title: '3D · 1/6 Geleneksel Sistemler' },
     { id: 'solution', step: 1, title: '3D · 2/6 Basınç ve Debi Sensörü' },
     { id: 'solution', step: 2, title: '3D · 3/6 Veri Yola Çıkar' },
