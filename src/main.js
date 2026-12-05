@@ -126,7 +126,7 @@ function initPresentationMode() {
   const slides = [
     { id: 'hero', title: 'Kapak' },
     { id: 'solution', title: 'Nasıl Ölçüyoruz?' },
-    { id: 'solution', step: 0, title: '3D · 1/6 Su Akar' },
+    { id: 'solution', step: 0, title: '3D · 1/6 Geleneksel Sistemler' },
     { id: 'solution', step: 1, title: '3D · 2/6 Basınç ve Debi Sensörü' },
     { id: 'solution', step: 2, title: '3D · 3/6 Veri Yola Çıkar' },
     { id: 'solution', step: 3, title: '3D · 4/6 Su İmzası Çözülür' },
